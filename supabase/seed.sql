@@ -33,7 +33,7 @@ declare
     ["Andes Trek Expeditions","Diego Fernández","diego@andestrek.com","+52 222 778 8990","andestrek.com","@andestrek","Tourism","Mérida","MX","MX",["flagship","online_payments","extra_language"],"10-20k","Before July",["es","en"],"TripAdvisor","email","Selva Lodge","signed"],
     ["Sabor Poblano Catering","Carla Justiniano","eventos@saborpoblano.mx","+52 222 334 4556","saborpoblano.mx","@saborpoblano","Catering","Querétaro","MX","MX",["full_house","events","online_payments"],"5-10k","Wedding season",["es"],"Instagram search","whatsapp","Pollos Brasa","in_delivery"],
     ["Pulse Pilates","Fernanda Garza","fer@pulsepilates.mx","+52 81 5555 0144","pulsepilates.mx","@pulsepilatesmty","Fitness","Monterrey","MX","MX",["presence","booking_deposits"],"2-5k","ASAP",["es"],"Google Maps","whatsapp","Core Collective","in_delivery"],
-    ["Harbour Legal","James O'Neill","james@harbourlegal.com.au","+61 2 5550 9876","harbourlegal.com.au",null,"Legal","Sydney","AU","AU",["full_house","copywriting"],"10-20k","Q4",["en"],"LinkedIn","email","Counsel & Co","delivered"],
+    ["Harbour Legal","James O'Neill","james@harbourlegal.com.au","+61 2 5550 9876","harbourlegal.com.au",null,"Legal","Sydney","AU","AU",["full_house","copywriting"],"10-20k","Q4",["en"],"LinkedIn","whatsapp","Counsel & Co","delivered"],
     ["Nido Kids Academy","Lucía Paz","direccion@nidokids.mx","+52 222 556 6778","nidokids.mx","@nidokidspue","Education","Puebla","MX","MX",["presence","whatsapp_enquiries"],"2-5k","Before enrolment",["es"],"Facebook groups","whatsapp","Little Steps","care_plan"],
     ["Ruta 4 Coffee Roasters","Sam Ortiz","sam@ruta4coffee.com","+1 720 555 0133","ruta4coffee.com","@ruta4coffee","Cafe","Denver","US","US",["full_house","online_store","monthly_seo"],"5-10k","6 weeks",["en","es"],"Instagram search","instagram","Café Tropero","care_plan"],
     ["QuickFix Plumbing","Dan Miller","dan@quickfixplumb.com","+1 214 555 0102","quickfixplumb.com",null,"Trades","Dallas","US","US",["base"],"<2k","ASAP",["en"],"Google Maps","email",null,"lost"],
@@ -43,6 +43,23 @@ declare
   stage_order text[] := array['found','screened','draft_ready','approved','sent','replied','discovery','proposal','signed','in_delivery','delivered','care_plan'];
   t int;
 begin
+  ----------------------------------------------------------------------------
+  -- DEMO ONLY: Marvin's owner settings with obviously fake values, so the demo
+  -- can walk drafts through approval and send. Never run this seed on production.
+  ----------------------------------------------------------------------------
+  perform pg_temp.act('marvin');
+  perform public.set_company_profile('{"legal_name": "DEMO Example Studio Ltd", "registration_number": "DEMO-000000",
+    "postal_address": "DEMO address — not a real place", "signatory_name": "Demo Signatory", "sign_off_name": "Demo Studio",
+    "sender_name": "Demo Studio", "sender_mailbox": "hello@demo.invalid",
+    "opt_out_line": "Not interested? Reply \"stop\" and we won''t contact you again."}');
+  perform public.set_outreach_settings('{"outreach_enabled": true, "sending_account_id": "demo-mailbox"}');
+  perform public.set_outreach_rule('MX', 'email', true, 'DEMO only');
+  perform public.set_outreach_rule('CA', 'email', true, 'DEMO only');
+  perform public.set_outreach_rule('EU', 'email', true, 'DEMO only');
+  perform public.set_outreach_rule('MX', 'whatsapp', true, 'DEMO only');
+  perform public.set_outreach_rule('AU', 'instagram', true, 'DEMO only');
+  perform public.set_outreach_rule('AU', 'whatsapp', true, 'DEMO only');
+
   ----------------------------------------------------------------------------
   -- Hunter finds everything
   ----------------------------------------------------------------------------
@@ -70,6 +87,10 @@ begin
         else jsonb_build_object('domain_status', 'NSC', 'website_problem_type', 'no_site',
                                 'operating_evidence_date', current_date - (i * 3)) end);
     ids := ids || (r->>'lead_id')::uuid;
+    if item->>8 = 'UK' then   -- UK PECR: Hunter confirms a limited company on Companies House
+      perform public.set_lead_compliance((r->>'lead_id')::uuid,
+        '{"entity_type": "limited", "companies_house_status": "active (demo)", "pecr_check_status": "clear"}');
+    end if;
   end loop;
 
   -- duplicate detection demo (returns status=duplicate, nothing created)

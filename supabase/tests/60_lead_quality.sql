@@ -3,6 +3,12 @@
 \set QUIET off
 set client_min_messages = notice;
 
+-- test-only market so the Lima fixture can pass the send gates (not seeded anywhere real)
+insert into public.markets (code, name, currency, symbol, factor, sort, lead_allowed, pricing_enabled)
+values ('PE', 'Peru (TEST ONLY)', 'PEN', 'S/ ', null, 99, true, false) on conflict (code) do nothing;
+insert into public.market_outreach_rules (market_code, channel, allowed, requires_opt_out_line, owner_decision_status, note)
+values ('PE', 'email', true, true, 'decided', 'TEST ONLY') on conflict do nothing;
+
 -- fixtures: two fresh leads created by Hunter, verified where needed
 select tests.login('hunter');
 set role authenticated;
@@ -10,7 +16,7 @@ do $$
 declare r jsonb;
 begin
   r := public.create_lead(p_business => 'Quality Fixture Bakery', p_email => 'hola@qfbakery.example', p_channel => 'email',
-         p_city => 'Lima', p_country => 'PE', p_languages => '{es}', p_street => 'Av. Larco 1150', p_source_key => 'P527-428',
+         p_city => 'Lima', p_country => 'PE', p_market => 'PE', p_languages => '{es}', p_street => 'Av. Larco 1150', p_source_key => 'P527-428',
          p_details => '{"domain_status": "VERIFIED", "domain_proof_url": "https://qfbakery.example", "website_problem_type": "outdated",
                         "whatsapp": "+51 999 111 222", "whatsapp_source_url": "https://qfbakery.example/contacto",
                         "rating": 4.6, "review_count": 212, "rating_source": "Google Maps",

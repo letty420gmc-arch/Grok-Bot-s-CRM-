@@ -27,7 +27,7 @@ reset role;
 select tests.login('marvin');
 set role authenticated;
 select set_config('tests.mlead', (public.create_lead(p_business => 'Approval Path Florist', p_channel => 'email',
-  p_email => 'hello@approvalpath.example', p_city => 'Lima', p_country => 'PE', p_languages => '{es}',
+  p_email => 'hello@approvalpath.example', p_city => 'Miami', p_country => 'US', p_languages => '{es}',
   p_details => '{"domain_status": "VERIFIED", "domain_proof_url": "https://approvalpath.example"}'))->>'lead_id', false);
 select public.set_manual_check(current_setting('tests.mlead')::uuid, 'PASS', 'test');
 reset role;
@@ -36,7 +36,7 @@ set role authenticated;
 do $$
 declare r jsonb;
 begin
-  r := public.create_draft(current_setting('tests.mlead')::uuid, 'Hola, una idea para su web.',
+  r := public.create_draft(current_setting('tests.mlead')::uuid, 'Hola, una idea para su web. ¿No le interesa? Responda "stop" (opt-out).',
                            p_recipient => 'owner@marvin-test.example');
   r := public.submit_draft_batch(array[(r->>'draft_id')::uuid], 'marvin test');
   perform set_config('tests.mbatch', r->>'batch_id', false);
