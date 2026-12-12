@@ -89,7 +89,7 @@ select tests.expect_error($$insert into public.lessons (title, body) values ('t'
 reset role;
 
 -- ---------------------------------------------------------------------------
--- 3. Catalogue: only Letty edits
+-- 3. Catalogue: only Marvin edits (Letty and Top G cannot, since 20261212000014)
 -- ---------------------------------------------------------------------------
 select tests.login('top_g');
 set role authenticated;
@@ -110,7 +110,17 @@ declare n int;
 begin
   update public.catalogue_addons set description = 'Monthly blog posts' where code = 'blog';
   get diagnostics n = row_count;
-  perform tests.eq(n, 1, 'Letty can edit the catalogue');
+  perform tests.eq(n, 0, 'Letty cannot edit the catalogue');
+end $$;
+reset role;
+select tests.login('marvin');
+set role authenticated;
+do $$
+declare n int;
+begin
+  update public.catalogue_addons set description = 'Monthly blog posts' where code = 'blog';
+  get diagnostics n = row_count;
+  perform tests.eq(n, 1, 'Marvin can edit the catalogue');
 end $$;
 reset role;
 
@@ -139,7 +149,7 @@ begin
     perform public.log_send(v_draft);
     raise exception 'log_send should have failed';
   exception when others then
-    perform tests.eq(position('only drafts approved' in sqlerrm) > 0, true, 'cannot send an unapproved draft');
+    perform tests.eq(position('only drafts Marvin approved' in sqlerrm) > 0, true, 'cannot send an unapproved draft');
   end;
 
   begin
@@ -174,7 +184,15 @@ reset role;
 
 select tests.login('letty');
 set role authenticated;
-select tests.eq((public.record_approval(current_setting('tests.batch')::uuid))->>'approved', '1', 'Letty approves the batch');
+select tests.expect_error($$select public.record_approval(current_setting('tests.batch')::uuid)$$, 'not allowed');
+reset role;
+select tests.login('top_g');
+set role authenticated;
+select tests.expect_error($$select public.record_approval(current_setting('tests.batch')::uuid)$$, 'not allowed');
+reset role;
+select tests.login('marvin');
+set role authenticated;
+select tests.eq((public.record_approval(current_setting('tests.batch')::uuid))->>'approved', '1', 'Marvin approves the batch');
 reset role;
 
 select tests.login('jordan');
@@ -242,7 +260,7 @@ select tests.expect_error($$select public.record_approval((select id from public
 reset role;
 
 -- ---------------------------------------------------------------------------
--- 7. Escalation chain: agent → Top G → Letty
+-- 7. Escalation chain: agent → Top G → Marvin
 -- ---------------------------------------------------------------------------
 select tests.login('hunter');
 set role authenticated;
@@ -253,14 +271,19 @@ select tests.eq((select status::text from public.escalations where id = current_
 reset role;
 select tests.login('top_g');
 set role authenticated;
-select public.update_escalation(current_setting('tests.esc')::uuid, 'escalate_to_letty', 'Needs Letty');
-select tests.eq((select status::text from public.escalations where id = current_setting('tests.esc')::uuid), 'with_letty', 'Top G passes to Letty');
+select public.update_escalation(current_setting('tests.esc')::uuid, 'escalate_to_owner', 'Needs Marvin');
+select tests.eq((select status::text from public.escalations where id = current_setting('tests.esc')::uuid), 'with_marvin', 'Top G passes to Marvin');
+select tests.expect_error($$select public.update_escalation(current_setting('tests.esc')::uuid, 'resolve', 'Top G decides')$$, 'only Marvin');
 reset role;
 select tests.login('letty');
 set role authenticated;
+select tests.expect_error($$select public.update_escalation(current_setting('tests.esc')::uuid, 'resolve', 'Handled by Letty')$$, 'not allowed');
+reset role;
+select tests.login('marvin');
+set role authenticated;
 select tests.expect_error($$select public.update_escalation(current_setting('tests.esc')::uuid, 'resolve', '')$$, 'resolution notes');
-select public.update_escalation(current_setting('tests.esc')::uuid, 'resolve', 'Handled by Letty');
-select tests.eq((select resolved_by from public.escalations where id = current_setting('tests.esc')::uuid), 'letty', 'Letty resolves');
+select public.update_escalation(current_setting('tests.esc')::uuid, 'resolve', 'Handled by Marvin');
+select tests.eq((select resolved_by from public.escalations where id = current_setting('tests.esc')::uuid), 'marvin', 'Marvin resolves');
 
 -- ---------------------------------------------------------------------------
 -- 8. Dashboard + activity log integrity

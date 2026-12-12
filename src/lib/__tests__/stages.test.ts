@@ -45,9 +45,10 @@ describe("UI stage rules mirror the database", () => {
 });
 
 describe("canMoveStage", () => {
-  it("lets admins make any correction", () => {
-    expect(canMoveStage("top_g", "care_plan", "found").ok).toBe(true);
-    expect(canMoveStage("letty", "lost", "discovery").ok).toBe(true);
+  it("lets only Marvin make any correction", () => {
+    expect(canMoveStage("marvin", "care_plan", "found").ok).toBe(true);
+    expect(canMoveStage("top_g", "care_plan", "found").ok).toBe(false);
+    expect(canMoveStage("letty", "lost", "discovery").ok).toBe(false);
   });
   it("blocks backwards moves, skipping ahead and losing signed clients", () => {
     expect(canMoveStage("quinn", "in_delivery", "replied").ok).toBe(false);

@@ -31,7 +31,7 @@ export default async function ApprovalsPage() {
   return (
     <div>
       <PageHeader title="Outreach approvals" icon={<CheckCheck size={18} className="text-ink-3" />}
-        subtitle="Jordan batches drafts → Letty approves (here or in Grokbot) → only approved drafts can be sent" />
+        subtitle="Jordan batches drafts (Marvin's PASS needed per lead) → Marvin approves → only approved drafts can be sent" />
       <div className="grid gap-4 p-4 md:p-8">
         {batches.length === 0 && <div className="card"><Empty title="No batches yet" /></div>}
         {batches.map((b) => {
@@ -48,7 +48,7 @@ export default async function ApprovalsPage() {
                 {b.decided_at && (
                   <span className="flex items-center gap-1.5 text-[12px] text-ink-3">
                     decided {dateTime(b.decided_at)}
-                    {b.decided_by && <>by <AgentAvatar agent={agent.get(b.decided_by as AgentCode)} withName />{b.decided_by === "top_g" && " for Letty"}</>}
+                    {b.decided_by && <>by <AgentAvatar agent={agent.get(b.decided_by as AgentCode)} withName /></>}
                   </span>
                 )}
               </div>

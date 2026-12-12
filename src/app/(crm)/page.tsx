@@ -51,7 +51,7 @@ export default async function OverviewPage() {
   const ds = dealStats(t.deals);
   const cap = capacity(t.projects, capacityLimit(t.catalogue_terms));
   const escalations = openEscalations(t.escalations).sort((a, b) =>
-    (a.status === "with_letty" ? 0 : 1) - (b.status === "with_letty" ? 0 : 1) || b.created_at.localeCompare(a.created_at));
+    (a.status === "with_marvin" ? 0 : 1) - (b.status === "with_marvin" ? 0 : 1) || b.created_at.localeCompare(a.created_at));
   const pendingBatches = t.approval_batches.filter((b) => b.status === "pending");
   const slipping = t.milestones.filter(isSlipping);
   const projectBy = new Map(t.projects.map((p) => [p.id, p]));
@@ -67,9 +67,9 @@ export default async function OverviewPage() {
 
   const inbox: InboxItem[] = [
     ...escalations.map((e): InboxItem => ({
-      key: e.id, href: "/escalations", icon: <AlertTriangle size={15} />, tone: e.status === "with_letty" ? "red" : "amber",
+      key: e.id, href: "/escalations", icon: <AlertTriangle size={15} />, tone: e.status === "with_marvin" ? "red" : "amber",
       title: e.title,
-      chips: <>{e.status === "with_letty" ? <Chip tone="red" dot>for Letty</Chip> : <StatusChip status={e.status} />}<StatusChip status={e.severity} /></>,
+      chips: <>{e.status === "with_marvin" ? <Chip tone="red" dot>for Marvin</Chip> : <StatusChip status={e.status} />}<StatusChip status={e.severity} /></>,
       detail: <>E-{e.ref} · raised by {agentBy.get(e.raised_by)?.name} {relTime(e.created_at)}{e.proposed_action && <> · proposes: {e.proposed_action}</>}</>,
     })),
     ...pendingBatches.map((b): InboxItem => ({
@@ -219,7 +219,7 @@ export default async function OverviewPage() {
                   </Link>
                 </li>
               ))}
-              {inbox.length === 0 && <Empty title="All clear" icon={<CheckCheck size={16} />}>Nothing needs Top G, Letty or Marvin right now.</Empty>}
+              {inbox.length === 0 && <Empty title="All clear" icon={<CheckCheck size={16} />}>Nothing needs Top G or Marvin right now.</Empty>}
             </ul>
           </section>
 

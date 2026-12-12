@@ -55,9 +55,9 @@ select tests.expect_error($$insert into public.outreach_drafts (lead_id, channel
                             from public.approval_batches where status = 'approved' limit 1$$, 'start as draft/ready');
 select tests.expect_error($$update public.outreach_drafts set body = 'edited' where status in ('approved', 'sent', 'in_batch')$$,
                           'content is locked');
-select tests.expect_error($$update public.outreach_drafts set status = 'rejected' where status = 'ready'$$, 'only letty');
--- even Top G cannot change what Letty approved
-select set_config('squad.acting_agent', 'top_g', false);
+select tests.expect_error($$update public.outreach_drafts set status = 'rejected' where status = 'ready'$$, 'only marvin');
+-- even Marvin cannot change what was approved or sent
+select set_config('squad.acting_agent', 'marvin', false);
 select tests.expect_error($$update public.outreach_drafts set body = 'edited' where status = 'approved'$$, 'content is locked');
 select tests.expect_error($$update public.outreach_drafts set status = 'approved' where status = 'sent'$$, 'already sent');
 select tests.expect_error($$update public.approval_batches set status = 'pending' where status = 'approved'$$, 'already decided');
@@ -103,24 +103,23 @@ select tests.expect_error($$select public.advance_stage(
   (select id from public.leads where stage = 'proposal' limit 1), 'in_delivery', 'skip')$$, 'cannot move a lead from');
 reset role;
 
--- Admins can still correct anything, once Marvin's manual check is PASS (migration 10)
+-- Only Marvin corrects stages (20261212000014), and only once his manual check is PASS (migration 10)
 select set_config('tests.lost_lead', (select id::text from public.leads where stage = 'lost' limit 1), false);
 select tests.login('top_g');
 set role authenticated;
 select tests.expect_error($$select public.advance_stage(current_setting('tests.lost_lead')::uuid, 'found', 'Re-open')$$,
-                          'manual check is PENDING');
+                          'not allowed');
 reset role;
 select tests.login('marvin');
 set role authenticated;
+select tests.expect_error($$select public.advance_stage(current_setting('tests.lost_lead')::uuid, 'found', 'Re-open')$$,
+                          'manual check is PENDING');
 select public.set_manual_check(current_setting('tests.lost_lead')::uuid, 'PASS', 'Referral confirmed');
-reset role;
-select tests.login('top_g');
-set role authenticated;
 do $$
 begin
-  perform public.advance_stage(current_setting('tests.lost_lead')::uuid, 'found', 'Re-opened by Top G after a referral');
+  perform public.advance_stage(current_setting('tests.lost_lead')::uuid, 'found', 'Re-opened by Marvin after a referral');
   perform tests.eq((select stage::text from public.leads where id = current_setting('tests.lost_lead')::uuid), 'found',
-                   'Top G can re-open a lost lead after Marvin''s PASS');
+                   'Marvin can re-open a lost lead after his PASS');
 end $$;
 reset role;
 
@@ -165,7 +164,7 @@ begin
   perform tests.eq((select status::text from public.outreach_drafts where id = current_setting('tests.dnc_draft')::uuid),
                    'rejected', 'approved draft cancelled');
 end $$;
-select tests.expect_error($$select public.log_send(current_setting('tests.dnc_draft')::uuid)$$, 'only drafts approved');
+select tests.expect_error($$select public.log_send(current_setting('tests.dnc_draft')::uuid)$$, 'only drafts Marvin approved');
 select tests.expect_error($$select public.log_reply(current_setting('tests.dnc_lead')::uuid, 'hi again')$$, 'do-not-contact');
 reset role;
 

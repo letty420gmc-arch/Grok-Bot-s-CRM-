@@ -53,7 +53,7 @@ export function Shell({
   children, badges, leads, me, demo, squad,
 }: {
   children: ReactNode;
-  badges: { approvals: number; escalations: number; lettyEscalations: number; slipping: number };
+  badges: { approvals: number; escalations: number; ownerEscalations: number; slipping: number };
   leads: LeadIndex[];
   me: { name: string; code: string; color: string };
   demo: boolean;
@@ -78,7 +78,7 @@ export function Shell({
         { href: "/", label: "Overview", icon: <LayoutDashboard size={15} />, key: "o" },
         { href: "/pipeline", label: "Pipeline", icon: <Kanban size={15} />, key: "p" },
         { href: "/approvals", label: "Approvals", icon: <CheckCheck size={15} />, key: "a", badge: badges.approvals, badgeTone: "warn" },
-        { href: "/escalations", label: "Escalations", icon: <AlertTriangle size={15} />, key: "e", badge: badges.escalations, badgeTone: badges.lettyEscalations ? "bad" : "warn" },
+        { href: "/escalations", label: "Escalations", icon: <AlertTriangle size={15} />, key: "e", badge: badges.escalations, badgeTone: badges.ownerEscalations ? "bad" : "warn" },
         { href: "/activity", label: "Activity log", icon: <Activity size={15} />, key: "l" },
       ],
     },
@@ -208,7 +208,7 @@ export function Shell({
     </Link>
   );
 
-  const roleLabel = demo ? "Demo · read-only" : me.code === "letty" ? "Owner" : me.code === "marvin" ? "Owner · admin" : me.code;
+  const roleLabel = demo ? "Demo · read-only" : me.code === "marvin" ? "Owner · sole approver" : me.code === "letty" ? "Co-owner · read-only" : me.code;
   const footer = (
     <div className="space-y-2 border-t border-line p-2.5">
       <InstallApp />

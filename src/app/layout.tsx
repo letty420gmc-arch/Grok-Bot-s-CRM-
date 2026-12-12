@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Squad CRM", template: "%s · Squad CRM" },
-  description: "Marvz Studio internal CRM for Letty, Marvin and the Grokbot agent squad.",
+  description: "Marvz Studio internal CRM for Marvin and the Grokbot agent squad.",
   applicationName: "Squad CRM",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Squad CRM", statusBarStyle: "black-translucent" },
