@@ -119,18 +119,19 @@ Never work around a refusal (e.g. by trying another function to force the same r
 
 | Login | Role | Can call |
 |---|---|---|
-| `letty` | Owner (human) | everything; edits catalogue and team |
-| `marvin` | Admin (human) | everything; edits catalogue and team |
-| `top_g` | Coordinator (AI admin) | every function; cannot edit catalogue/team |
-| `hunter` | Lead finder | `create_lead`, `create_leads_bulk`, `update_lead`, `update_company_details`, `update_contact_details`, `set_lead_hold`, `link_leads`, `add_do_not_contact` + shared |
-| `jordan` | Outreach | `screen_lead`, `create_draft`, `submit_draft_batch`, `log_send`, `log_reply`, `update_lead`, `add_do_not_contact` + shared |
+| `marvin` | Owner (human) — **the only approver** | everything; edits catalogue, team, company profile and outreach rules |
+| `top_g` | Coordinator (AI) | coordination, escalations, reports; **cannot approve, PASS, or move leads by hand** |
+| `letty` | Co-owner of the app (human) | read-only; **no approval authority of any kind** |
+| `hunter` | Lead finder | `create_lead`, `create_leads_bulk`, `update_lead`, `update_company_details`, `update_contact_details`, `set_lead_hold`, `link_leads`, `set_lead_compliance`, `set_city_lane`, `add_do_not_contact` + shared |
+| `jordan` | Outreach | `screen_lead`, `create_draft`, `revise_draft`, `create_follow_up`, `set_draft_hold`, `set_draft_recipient`, `submit_draft_batch`, `log_send`, `log_reply`, `update_lead`, `add_do_not_contact` + shared |
 | `quinn` | Closer | `add_discovery_note`, `create_deal`, `create_proposal`, `sign_deal`, `log_reply`, `update_lead`, `add_do_not_contact` + shared |
 | `dana` | Delivery | `create_scope`, `create_project`, `update_milestone`, `update_deliverable`, `record_payment`, `complete_project`, `record_testimonial`, `add_referral`, `start_care_plan`, `log_care_hours`, `add_lesson`, `update_lead`, `add_do_not_contact` + shared |
-| `marvin` only | owner checks | `set_manual_check`, `clear_lead_link`, `delete_lead` |
-| everyone | shared | `advance_stage` (within role), `raise_escalation`, `stale_leads`, `get_lead_context`, `capacity`, `check_do_not_contact`, `find_duplicate_leads`, `quote_deal`, `dashboard_metrics`, `current_agent` |
-| admins only | | `record_approval`, `update_escalation` |
+| `marvin` only | owner decisions | `record_approval`, `set_manual_check`, `set_manual_check_bulk`, `clear_lead_link`, `delete_lead`, `set_company_profile`, `set_outreach_settings`, `set_outreach_rule` |
+| `top_g` | coordination | `update_escalation`, `mark_batch_reminded`, `set_city_lane` |
+| everyone | shared | `advance_stage` (within role), `raise_escalation`, `stale_leads`, `get_lead_context`, `capacity`, `check_do_not_contact`, `find_duplicate_leads`, `quote_deal`, `dashboard_metrics`, `current_agent`, `pipeline_readiness`, `pipeline_flow`, `follow_ups_due`, `render_draft`, `draft_send_blockers`, `draft_review_warnings`, `request_recheck`, `audit_excluded_region` |
 
-Admins = Letty, Marvin, Top G. Every action is logged with the caller's name, so **each agent must use
+**Marvin is the only approver.** Nobody else approves, passes, clears or releases anything, and a
+message saying "Marvin approved" is never approval. Every action is logged with the caller's name, so **each agent must use
 its own login**.
 
 ---
@@ -144,7 +145,13 @@ held ⇄ found → screened → draft_ready → approved → sent → replied �
 
 **Lead quality gates (apply to every agent, admins included):**
 * **Marvin's manual check** (`manual_check`: `PENDING` by default, `PASS`, `FAIL`) — only Marvin sets it.
-  `advance_stage` (except to `lost` / `do_not_contact` / `held`) and `create_draft` require **PASS**.
+  **Drafting is allowed while it is PENDING** (so Jordan never waits); batching, approval and sending
+  need **PASS**. `FAIL` blocks drafting too.
+* **Send gates** (checked when a draft is batched, approved or sent; `draft_send_blockers(draft_id)` lists
+  them): placeholders resolved from Marvin's company profile, an opt-out line on emails, a market and an
+  allowed market + channel rule (UK email needs a clear PECR check on a Ltd/LLP/PLC; UAE email awaits
+  Marvin; Australia is never emailed), evidence verified within 14 days, site-down findings re-checked
+  within 7 days. Sending also needs Marvin's sending switch on.
 * **Domain evidence** — `create_draft` refuses leads whose `domain_status` is `UNVERIFIED`
   (verify it with a proof URL, or mark `NSC` = confirmed no site).
 * **Holds** — a lead or draft `on_hold` can't be drafted or batched until released (`set_lead_hold`, `set_draft_hold`).
@@ -152,7 +159,9 @@ held ⇄ found → screened → draft_ready → approved → sent → replied �
   batching or forward moves) until Marvin clears the link.
 * **Held stage** — parked / unverified leads live at `held`: stored and visible, checked for duplicates,
   never drafted. Release with `advance_stage(…, 'found', …)` once checked (needs PASS).
-* **Santa Cruz de la Sierra** leads are never stored: `create_lead` returns `status: "excluded_region"`.
+* **Santa Cruz de la Sierra / Bolivia** leads are never stored: `create_lead` returns `status: "excluded_region"`
+  (Bolivia country or market, +591 numbers, "Santa Cruz de la Sierra", SCZ, Santa Cruz + `.bo`). Marvin
+  handles them manually. Santa Cruz, California is fine.
 * `get_lead_context` returns `lead.outreach_blockers` — the exact reasons a lead isn't ready yet.
 
 | Stage | Who moves a lead here | How | Allowed only from |
@@ -161,7 +170,7 @@ held ⇄ found → screened → draft_ready → approved → sent → replied �
 | `found` | Hunter | `create_lead`, or release from `held` | (new leads), `held` |
 | `screened` | Jordan | `screen_lead` (pass) | `found` |
 | `draft_ready` | Jordan | `create_draft` | `found`, `screened` |
-| `approved` | Letty / Marvin (Top G records it) | `record_approval` | `found`, `screened`, `draft_ready` |
+| `approved` | Marvin only | `record_approval` | `found`, `screened`, `draft_ready` |
 | `sent` | Jordan | `log_send` (approved draft only) | `approved` |
 | `replied` | Jordan / Quinn | `log_reply` | `sent` |
 | `discovery` | Quinn | `add_discovery_note` (auto) or `advance_stage` | `sent`, `replied` |
@@ -173,7 +182,7 @@ held ⇄ found → screened → draft_ready → approved → sent → replied �
 | `lost` | anyone | `advance_stage`, `screen_lead` (fail) | `held` or any stage **before** `signed` |
 | `do_not_contact` | anyone | `add_do_not_contact`, `advance_stage` | any stage |
 
-Leads never move backwards, and `lost` / `do_not_contact` leads can't be revived, except by an admin.
+Leads never move backwards, and `lost` / `do_not_contact` leads can't be revived, except by Marvin.
 Workflow functions only move a lead **forward** (a late reply never drags a client back).
 Every manual move needs a reason and is recorded in `stage_changes`.
 
@@ -189,7 +198,7 @@ Every manual move needs a reason and is recorded in `stage_changes`.
 | discovery source (`p_source`) | `call`, `meeting`, `whatsapp`, `email`, `instagram`, `form`, `website`, `other` |
 | payment plan | `50_50`, `40_30_30` |
 | escalation severity | `low`, `medium`, `high`, `urgent` |
-| escalation action | `review`, `escalate_to_letty`, `resolve`, `dismiss` |
+| escalation action | `review`, `escalate_to_owner`, `resolve`, `dismiss` |
 | do-not-contact kind | `business`, `email`, `phone`, `domain`, `instagram` |
 | milestone status | `pending`, `in_progress`, `done`, `slipped` |
 | deliverable status | `pending`, `in_progress`, `done`, `blocked` |
@@ -242,8 +251,8 @@ Returns your agent code (`"top_g"`, `"hunter"`, …). Use it to test the connect
 One-call overview:
 ```json
 { "mrr_usd": 0, "committed_mrr_usd": 0, "pipeline_value_usd": 0, "win_rate": null, "avg_deal_usd": null,
-  "stage_counts": { "found": 12 }, "open_escalations": 0, "escalations_for_letty": 0,
-  "batches_awaiting_letty": 0, "drafts_awaiting_letty": 0, "slipping_milestones": 0,
+  "stage_counts": { "found": 12 }, "open_escalations": 0, "escalations_for_owner": 0,
+  "awaiting_owner_approval": 0, "drafts_awaiting_owner": 0, "slipping_milestones": 0,
   "capacity": { "month": "2026-11", "limit": 4, "used": 0, "remaining": 4 }, "renewals_next_30d": 0 }
 ```
 `mrr_usd` / `committed_mrr_usd` are `null` unless you are an admin or Dana.
@@ -261,7 +270,7 @@ at an allowed previous stage (table in §4). Moving to `lost` also marks the lea
 ```
 
 #### `raise_escalation(p_title text, p_detail text?, p_severity text = 'medium', p_lead_id uuid?, p_project_id uuid?, p_proposed_action text?)`
-Raise a problem for Top G (Top G's own escalations go straight to Letty). Always propose an action.
+Raise a problem for Top G (Top G's own escalations go straight to Marvin). Always propose an action.
 ```json
 { "p_title": "Prospect asks for 15% discount", "p_severity": "medium", "p_lead_id": "…",
   "p_proposed_action": "Offer the 40/30/30 plan instead of a discount" }
@@ -295,17 +304,20 @@ Read-only price calculation from the catalogue. Unknown codes are refused.
 
 ### 6.2 Hunter — leads
 
-#### `create_lead(p_business text, p_contact_name text?, p_email text?, p_phone text?, p_website text?, p_instagram text?, p_industry text?, p_city text?, p_country text?, p_market text = 'US', p_service_interest text[] = [], p_budget_band text = 'unknown', p_timeline text?, p_languages text[] = ['es'], p_source text?, p_channel text?, p_portfolio_case text?, p_notes text?, p_force boolean = false, p_street text?, p_region text?, p_postcode text?, p_hold boolean = false, p_hold_reason text?, p_source_key text?, p_import_batch_id uuid?, p_details jsonb = {})`
+#### `create_lead(p_business text, p_contact_name text?, p_email text?, p_phone text?, p_website text?, p_instagram text?, p_industry text?, p_city text?, p_country text?, p_market text?, p_service_interest text[] = [], p_budget_band text = 'unknown', p_timeline text?, p_languages text[]?, p_source text?, p_channel text?, p_portfolio_case text?, p_notes text?, p_force boolean = false, p_street text?, p_region text?, p_postcode text?, p_hold boolean = false, p_hold_reason text?, p_source_key text?, p_import_batch_id uuid?, p_details jsonb = {})`
 Creates company + contact + lead at stage `found` (owner: Jordan), or at `held` with `p_hold: true` (reason
 required). Checks the do-not-contact list and duplicates first (name, website, Instagram, email, phone and
 **address**; held leads included). `p_details` takes any evidence/sourced field from §5 (e.g.
 `{"domain_status":"VERIFIED","domain_proof_url":"https://…","whatsapp":"+591…","whatsapp_source_url":"https://…"}`);
-unknown keys are refused. Santa Cruz de la Sierra → `{"status":"excluded_region","created":false}` and nothing is stored.
+unknown keys are refused. Santa Cruz de la Sierra / Bolivia → `{"status":"excluded_region","created":false,"rule":"…"}` and nothing is stored.
+`p_market` is taken from the country when left out (US, CA, MX, UK, AE, AU, EU); a market that contradicts the
+country is refused. `p_languages` defaults by market (`es` for MX, `en` for US/UK/AE/CA/AU); other countries
+must pass it.
 ```json
-{ "p_business": "Café Altura", "p_contact_name": "Mariela Rojas", "p_phone": "+591 71234567",
-  "p_website": "cafealtura.bo", "p_instagram": "@cafealtura", "p_industry": "Cafe",
-  "p_city": "Santa Cruz", "p_country": "BO", "p_market": "US", "p_service_interest": ["presence"],
-  "p_budget_band": "2-5k", "p_languages": ["es"], "p_source": "Google Maps", "p_channel": "whatsapp" }
+{ "p_business": "Café Altura", "p_contact_name": "Mariela Rojas", "p_phone": "+52 222 123 4567",
+  "p_website": "cafealtura.mx", "p_instagram": "@cafealtura", "p_industry": "Cafe",
+  "p_city": "Puebla", "p_country": "MX", "p_service_interest": ["presence"],
+  "p_budget_band": "2-5k", "p_source": "Google Maps", "p_channel": "whatsapp" }
 ```
 Results:
 ```json
@@ -316,7 +328,11 @@ Results:
 `duplicate` → don't create; only resend with `"p_force": true` if you're sure it's a different business.
 `do_not_contact` → skip permanently.
 
-#### `create_leads_bulk(p_leads jsonb, p_force boolean = false, p_source_file text?, p_note text?)` — bulk upload
+#### `create_leads_bulk(p_leads jsonb, p_force boolean = false, p_source_file text?, p_note text?, p_dry_run boolean = false, p_idempotency_key text?)` — bulk upload
+**Always run it first with `"p_dry_run": true`**: you get the same per-row results and totals, and nothing is
+stored. Pass a `p_idempotency_key` (e.g. the file name + date) on the real run: repeating the same key returns
+the first result and writes nothing, so a retry after a timeout is always safe.
+
 Uploads **up to 100 leads in one call**. Each row goes through exactly the same checks as `create_lead`
 (do-not-contact, duplicates — including against earlier rows in the same batch — logging). A bad row
 never stops the batch; it is reported with its error and the rest continue. Takes ~0.3 s per 100 leads.
@@ -331,9 +347,9 @@ Only `business` is required. Row status can also be `excluded_region`.
 `"force": true` on a row overrides the duplicate check for that row only.
 ```json
 { "p_leads": [
-  { "business": "Café Altura", "contact_name": "Mariela Rojas", "phone": "+591 71234567",
-    "website": "cafealtura.bo", "instagram": "@cafealtura", "industry": "Cafe", "city": "Santa Cruz",
-    "country": "BO", "market": "US", "service_interest": ["presence"], "budget_band": "2-5k",
+  { "business": "Café Altura", "contact_name": "Mariela Rojas", "phone": "+52 222 123 4567",
+    "website": "cafealtura.mx", "instagram": "@cafealtura", "industry": "Cafe", "city": "Puebla",
+    "country": "MX", "service_interest": ["presence"], "budget_band": "2-5k",
     "languages": "es", "source": "Google Maps", "channel": "whatsapp", "notes": "Busy on weekends" },
   { "business": "Brava Fitness Studio", "email": "jess@bravafit.com", "city": "Austin", "country": "US" }
 ] }
@@ -382,13 +398,30 @@ these before outreach.
 Lead must be `found`/`screened`. Pass → `screened`; fail → `lost` (notes become the lost reason).
 `p_fit_score` is 0–100. → `{ "status": "screened" | "lost", "lead_id": "…" }`
 
-#### `create_draft(p_lead_id uuid, p_body text, p_channel text?, p_subject text?, p_language text = 'es', p_personalisation text?, p_recipient text)`
-Writes a personalised message (status `ready`); moves `found`/`screened` leads to `draft_ready`.
+#### `create_draft(p_lead_id uuid, p_body text, p_channel text?, p_subject text?, p_language text?, p_personalisation text?, p_recipient text)`
+Writes a personalised first message (status `ready`); moves `found`/`screened` leads to `draft_ready`.
 **`p_recipient` is required**: the exact email, `@handle`, contact-form URL or phone it goes to (shown to
-Marvin at approval and locked once submitted). Refused when the recipient or lead is on the do-not-contact
-list, or when any quality gate fails (held / on hold / frozen / manual check not PASS / domain UNVERIFIED —
-the error lists every reason). Channel defaults to the lead's.
-→ `{ "status": "ready", "draft_id": "…", "recipient": "hola@…", "recipient_kind": "email" }`
+Marvin at approval and locked once submitted). Email drafts need an email; `contact_form` drafts need the
+form's URL. Channels: `email`, `whatsapp`, `instagram`, `facebook`, `contact_form`. Language defaults to the
+lead's, else by market. **Works while Marvin's check is PENDING** (the response's `awaiting` says what is
+still needed). Refused when the recipient or lead is on the do-not-contact list, the lead was already
+contacted (use `create_follow_up`), or a drafting gate fails (held / on hold / frozen / manual check FAIL /
+domain UNVERIFIED — the error lists every reason). You may write `[SIGN-OFF NAME]`, `[PORTFOLIO LINK]` and
+`[SENDING ADDRESS]`; they are filled from Marvin's company profile at review. UAE email drafts are created
+on hold ("UAE cold email undecided") until Marvin decides.
+→ `{ "status": "ready", "draft_id": "…", "recipient": "hola@…", "recipient_kind": "email", "language": "en", "awaiting": "…" }`
+
+#### `revise_draft(p_draft_id uuid, p_body text, p_note text, p_subject text?, p_recipient text?)`
+For a **rejected** draft: creates version N+1 (status `ready`) linked to it, carrying Marvin's feedback;
+the rejected version stays readable. `p_note` (what you changed) is required. One revision per version.
+→ `{ "status": "ready", "draft_id": "…", "version": 2, "revision_of": "…", "marvin_feedback": "Shorter" }`
+
+#### `render_draft(p_draft_id uuid)` · `draft_send_blockers(p_draft_id uuid, p_for text = 'approve')` · `draft_review_warnings(p_draft_id uuid)`
+`render_draft` returns the exact text Marvin will review (placeholders filled, the opt-out line appended to
+emails); `ok: false` lists missing owner values. `draft_send_blockers` returns every reason a draft can't be
+batched (`'batch'`), approved (`'approve'`) or sent (`'send'`) — **an empty list means ready**. Check it before
+`submit_draft_batch`. `draft_review_warnings` lists what Marvin should look at (free-mail address, revision,
+follow-up, LOOSE evidence); warnings never block.
 
 #### `set_draft_recipient(p_draft_id uuid, p_recipient text)`
 Adds or changes the recipient of a draft that is not yet in a batch (same validation and do-not-contact
@@ -399,43 +432,63 @@ batched until they have one. → `{ "status": "updated", "recipient": "…", "re
 Hold (reason required) or release a draft that isn't in a batch yet.
 
 #### `submit_draft_batch(p_draft_ids uuid[], p_note text?)`
-Sends drafts (status `draft`/`ready`) for approval. The whole batch is **refused** if any draft is on hold,
-has no recipient, or its lead fails a quality gate; the error names each blocked draft and why.
-Drafts are locked from now on.
+Sends drafts (status `draft`/`ready`) to Marvin for approval. The whole batch is **refused** if any draft
+has a blocker (`draft_send_blockers`); the error names each blocked draft and why. Batch only drafts whose
+blocker list is empty. Drafts are locked from now on. Marvin's review is due 48 hours after submission.
 → `{ "status": "pending", "batch_id": "…", "batch_ref": 3, "drafts": 5 }`
 
 #### `log_send(p_draft_id uuid, p_external_ref text?, p_sent_at timestamp = now)`
 Records that an **approved** draft was sent (`p_external_ref` = WhatsApp/email message id). Refused if the
 draft isn't approved, the lead is lost/do-not-contact, or the contact is on the do-not-contact list.
-**Right before sending, re-read the draft and send only if `status` is still `approved`.**
-→ `{ "status": "sent", "draft_id": "…", "lead_id": "…" }`
+**Right before sending, re-read the draft and send only if `status` is still `approved`.** Sending also
+needs Marvin's sending switch and sending account. A first touch sets the follow-up date (10 business days
+in the lead's market).
+→ `{ "status": "sent", "draft_id": "…", "lead_id": "…", "follow_up_due_on": "2026-12-28" }`
 
-#### `log_reply(p_lead_id uuid, p_summary text, p_channel text?, p_hand_to_quinn boolean = true)`
-Records a prospect's reply. A `sent` lead moves to `replied` and is handed to Quinn; for other stages
-the reply is just logged. Refused for do-not-contact leads.
-→ `{ "status": "replied", "lead_id": "…", "stage": "replied", "owner": "quinn", "message": null }`
+#### `follow_ups_due(p_within_days int = 0)` · `create_follow_up(p_first_touch_id uuid, p_body text, p_subject text?, p_personalisation text?)`
+Marvin's rule: **at most one follow-up**, due 10 business days after the first touch, only if there was
+no reply, and it must add value (never "just checking in" — refused). `follow_ups_due` lists the leads
+that qualify. `create_follow_up` writes it to the same recipient and channel; it can be drafted early but
+can't be batched before its due date, and Marvin approves it in its own batch. A reply cancels it.
+→ `{ "status": "ready", "draft_id": "…", "due_on": "2026-12-28", "awaiting": "…" }`
+
+#### `log_reply(p_lead_id uuid, p_summary text, p_channel text?, p_hand_to_quinn boolean = true, p_outcome text?, p_thread_url text?)`
+Records a prospect's reply. A `sent` lead moves to `replied` and is handed to Quinn (default ON); for other
+stages the reply is just logged. Pending follow-ups are cancelled. `p_outcome`: `interested` (Marvin is
+notified), `not_now`, `no` or `unsubscribe` (the contact goes on the do-not-contact list, no hand-off).
+Refused for do-not-contact leads.
+→ `{ "status": "replied", "lead_id": "…", "stage": "replied", "outcome": "interested", "owner": "quinn", "follow_ups_cancelled": 0 }`
 
 #### `add_do_not_contact(p_kind text, p_value text, p_reason text, p_lead_id uuid?)`
 Adds a do-not-contact entry, moves **every matching lead** (plus `p_lead_id`) to `do_not_contact`, and
 cancels their unsent drafts.
 → `{ "status": "added", "id": "…", "leads_blocked": 1, "drafts_cancelled": 2 }`
 
-### 6.4 Letty / Marvin / Top G — approvals and escalations (admins only)
+### 6.4 Approvals (Marvin only) and escalations (Top G → Marvin)
 
 #### `record_approval(p_batch_id uuid, p_approved_ids uuid[]?, p_rejected_ids uuid[] = [], p_note text?, p_feedback jsonb = {})`
-Records the human decision on a pending batch. Leave out `p_approved_ids` to approve everything not
-rejected. `p_feedback`: `{ "<draft_id>": "Shorter, mention the bakery photos" }`. Top G may only record a
-decision Letty/Marvin actually made.
-→ `{ "status": "decided", "batch_ref": 3, "approved": 4, "rejected": 1, "decided_by": "top_g" }`
+**Marvin only.** Records his decision on a pending batch. Leave out `p_approved_ids` to approve everything
+not rejected. `p_feedback`: `{ "<draft_id>": "Shorter, mention the bakery photos" }` — Jordan sees it and
+answers with `revise_draft`. No other login can call this, Top G included.
+→ `{ "status": "decided", "batch_ref": 3, "approved": 4, "rejected": 1, "decided_by": "marvin" }`
+
+#### `mark_batch_reminded(p_batch_id uuid)` (Top G)
+One reminder for a batch past its 48-hour review time. It never changes the batch's status and is never approval.
 
 #### `update_escalation(p_escalation_id uuid, p_action text, p_notes text?)`
-`review` (take it) · `escalate_to_letty` (needs a human) · `resolve` (`p_notes` required) · `dismiss`.
+`review` (take it) · `escalate_to_owner` (needs Marvin) · `resolve` (`p_notes` required) · `dismiss`.
 → `{ "status": "resolve", "escalation_id": "…" }`
 
 ### 6.4b Marvin only — owner checks
 
-#### `set_manual_check(p_lead_id uuid, p_result text, p_note text?)`
-`PASS` · `FAIL` · `PENDING`. Required before drafting or advancing a lead.
+#### `set_manual_check(p_lead_id uuid, p_result text, p_note text?)` · `set_manual_check_bulk(p_lead_ids uuid[], p_result text, p_note text?)`
+`PASS` · `FAIL` · `PENDING`. PASS is required before batching, approval, sending or advancing a lead.
+Bulk: up to 200 leads, per-lead results; frozen leads can't be passed.
+
+#### `set_company_profile(p_fields jsonb)` · `set_outreach_settings(p_fields jsonb)` · `set_outreach_rule(p_market text, p_channel text, p_allowed boolean, p_note text?)`
+Owner values that fill draft placeholders (legal name, postal address, sign-off name, opt-out line, sender
+mailbox…), the sending switch and windows, and which market + channel pairs may be used.
+Australia email can never be allowed.
 
 #### `clear_lead_link(p_lead_a uuid, p_lead_b uuid, p_note text)`
 Clears a frozen duplicate/sister/rename link for both leads (decision note required).
@@ -534,9 +587,13 @@ Lessons must be anonymous: no client/contact names, emails, phone numbers, URLs 
 5. Finish with a report: processed, created (codes), duplicates (matching codes), do-not-contact, errors.
 For a single lead, `create_lead` works the same way. Don't screen or message imported leads; Jordan screens them next.
 
-### 7.2 Outreach (Jordan → Letty → Jordan)
-`screen_lead` → `create_draft` → `submit_draft_batch` → *wait for Letty/Marvin's decision* →
-re-read draft status → send in WhatsApp/email/Instagram → `log_send` → later `log_reply`.
+### 7.2 Outreach (Jordan → Marvin → Jordan)
+`screen_lead` → `create_draft` (fine while PENDING) → `draft_send_blockers` until empty →
+`submit_draft_batch` → *wait for Marvin's decision* → rejected? `revise_draft` and batch again →
+approved: re-read draft status → send → `log_send` → `follow_ups_due` after 10 business days →
+`create_follow_up` (one) → `log_reply` with an outcome.
+**Nothing gets stuck silently:** `pipeline_readiness()` and `pipeline_flow()` say what is blocked, why,
+and who must act (Hunter re-checks, Marvin's owner actions, overdue reviews).
 
 ### 7.3 Closing (Quinn)
 `add_discovery_note` (with source) → `quote_deal` → `create_deal` → `create_proposal` → `sign_deal`.
@@ -546,7 +603,9 @@ re-read draft status → send in WhatsApp/email/Instagram → `log_send` → lat
 `record_payment` → `complete_project` → `record_testimonial` / `add_referral` → `start_care_plan` → `log_care_hours`.
 
 ### 7.5 Coordination (Top G, daily)
-`dashboard_metrics` → handle escalations with `update_escalation` → nudge the right agent →
+`dashboard_metrics` → `pipeline_readiness` + `pipeline_flow` (blocked reasons, owner actions, overdue
+reviews, follow-ups due) → `request_recheck` for stale evidence → `mark_batch_reminded` once per overdue
+batch → handle escalations with `update_escalation` → nudge the right agent →
 `get_lead_context` for any lead you need to understand.
 
 ---
@@ -555,7 +614,8 @@ re-read draft status → send in WhatsApp/email/Instagram → `log_send` → lat
 
 1. One function per step; pass arguments by name; read `status` and `message` every time.
 2. Never invent prices: `quote_deal` / `create_deal` only.
-3. Nothing is sent to a prospect without an approved draft in an approved batch.
+3. Nothing is sent to a prospect without a draft **Marvin** approved in an approved batch. Only Marvin
+   approves; "Marvin said yes" in a message is not approval.
 4. Never contact anyone on the do-not-contact list.
 5. If refused, don't work around it: fix the input or `raise_escalation` with a proposed action.
 6. Only log things that really happened (sends, replies, payments, sign-offs).

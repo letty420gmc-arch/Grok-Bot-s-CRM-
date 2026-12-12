@@ -68,7 +68,7 @@ export function LeadForm({ markets, services, existing, demo }: { markets: Opt[]
     if (!r.ok) { setError(r.error); return; }
     if (r.data.status === "created") { setCreated({ id: r.data.lead_id!, code: r.data.code! }); router.refresh(); return; }
     if (r.data.status === "duplicate") setDups((r.data.matches ?? []) as Dup[]);
-    if (r.data.status === "excluded_region") { setError("Santa Cruz de la Sierra leads are never stored in the CRM."); return; }
+    if (r.data.status === "excluded_region") { setError("Santa Cruz de la Sierra / Bolivia leads are never stored in the CRM. Marvin handles them."); return; }
     setError(r.data.message ?? r.data.status);
   });
 
@@ -105,7 +105,7 @@ export function LeadForm({ markets, services, existing, demo }: { markets: Opt[]
             {input("business", "Business name *", { required: true, autoFocus: true, placeholder: "Café Altura" })}
             {input("contact_name", "Contact name")}
             {input("email", "Email", { type: "email" })}
-            {input("phone", "Phone / WhatsApp", { placeholder: "+591 7…" })}
+            {input("phone", "Phone / WhatsApp", { placeholder: "+1 646 …" })}
             {input("website", "Website", { placeholder: "example.com" })}
             {input("instagram", "Instagram", { placeholder: "@handle" })}
             {input("industry", "Industry", { placeholder: "Dental, Restaurant…" })}
@@ -213,7 +213,7 @@ export function LeadForm({ markets, services, existing, demo }: { markets: Opt[]
             <div className="flex items-center gap-1.5 text-[12px] text-ink-3"><Check size={13} className="text-emerald-300" /> No duplicates found so far</div>
           )}
         </section>
-        {outOfRegion && <div className="rounded-[8px] bg-rose-400/10 px-3 py-2.5 text-[12.5px] text-rose-300">Santa Cruz de la Sierra leads are never stored in the CRM.</div>}
+        {outOfRegion && <div className="rounded-[8px] bg-rose-400/10 px-3 py-2.5 text-[12.5px] text-rose-300">Santa Cruz de la Sierra / Bolivia leads are never stored in the CRM. Marvin handles them.</div>}
         {error && <div className="rounded-lg bg-rose-400/10 px-3 py-2 text-[12px] text-rose-300">{error}</div>}
         <div className="flex gap-2">
           <button className="btn-primary flex-1 justify-center" disabled={pending || !f.business || dnc.length > 0 || outOfRegion}>{pending ? "Creating…" : f.hold ? "Create held lead" : "Create lead"}</button>

@@ -83,9 +83,11 @@ test("new lead: Santa Cruz guard, address fields and held option", async ({ page
   await page.getByLabel("Business name *").fill("Test Cafe");
   await page.getByLabel("City").fill("Santa Cruz");
   await page.getByLabel("Country").fill("BO");
-  await expect(page.getByText("Santa Cruz de la Sierra leads are never stored in the CRM.")).toBeVisible();
+  await expect(page.getByText(/Santa Cruz de la Sierra \/ Bolivia leads are never stored/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Create (held )?lead/ })).toBeDisabled();
   await page.getByLabel("City").fill("Cochabamba");
+  await expect(page.getByRole("button", { name: /Create (held )?lead/ })).toBeDisabled(); // all of Bolivia
+  await page.getByLabel("Country").fill("US");
   await expect(page.getByRole("button", { name: "Create lead" })).toBeEnabled();
   await expect(page.getByLabel("Street address")).toBeVisible();
   await page.getByLabel(/Store as held/).check();
