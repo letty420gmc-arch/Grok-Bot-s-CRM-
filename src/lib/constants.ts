@@ -25,7 +25,7 @@ export const stageMeta = (s: Stage) => ALL_STAGES.find((x) => x.key === s) ?? { 
 export type Tone = "slate" | "blue" | "violet" | "amber" | "green" | "teal" | "red" | "accent";
 
 export const BUDGET_BANDS = ["<2k", "2-5k", "5-10k", "10-20k", "20k+", "unknown"];
-export const CHANNELS = ["whatsapp", "email", "instagram"] as const;
+export const CHANNELS = ["whatsapp", "email", "instagram", "facebook", "contact_form"] as const;
 
 /** Stages each agent may move a lead INTO (mirrors public.allowed_target_stages). */
 export const ALLOWED_TARGETS: Record<string, Stage[] | "all"> = {

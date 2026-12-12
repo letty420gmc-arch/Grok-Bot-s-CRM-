@@ -8,8 +8,8 @@ do $$
 declare r jsonb;
 begin
   r := public.create_leads_bulk($j$[
-    {"business": "Bulk Bakery One", "contact_name": "Ana Pérez", "phone": "+591 70000001", "city": "Cochabamba",
-     "country": "BO", "industry": "Bakery", "service_interest": ["presence"], "languages": "es, en",
+    {"business": "Bulk Bakery One", "contact_name": "Ana Pérez", "phone": "+51 970 000 001", "city": "Arequipa",
+     "country": "PE", "industry": "Bakery", "service_interest": ["presence"], "languages": "es, en",
      "source": "Google Maps", "channel": "WhatsApp"},
     {"business": "Bulk Gym Two", "email": "hello@bulkgymtwo.example", "market": "MX", "budget_band": "5-10k"},
     {"business": "bulk bakery one!!"},

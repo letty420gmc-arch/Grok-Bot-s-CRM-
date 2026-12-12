@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Camera, Mail, MessageCircle } from "lucide-react";
+import { Camera, FileText, Mail, MessageCircle, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { canMoveStage, type Tone } from "@/lib/constants";
@@ -19,6 +19,7 @@ export type BoardColumn = { key: Stage; label: string; tone: Tone; cards: BoardC
 
 const CHANNEL_ICON: Record<Channel, React.ReactNode> = {
   whatsapp: <MessageCircle size={12} />, email: <Mail size={12} />, instagram: <Camera size={12} />,
+  facebook: <ThumbsUp size={12} />, contact_form: <FileText size={12} />,
 };
 const DOT: Record<Tone, string> = {
   slate: "bg-ink-3", blue: "bg-sky-400", violet: "bg-violet-400", amber: "bg-amber-400", green: "bg-emerald-400",

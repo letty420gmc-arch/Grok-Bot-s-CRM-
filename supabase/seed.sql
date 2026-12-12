@@ -17,27 +17,27 @@ declare
   l record;
   -- business, contact, email, phone, website, instagram, industry, city, country, market, services, budget, timeline, langs, source, channel, case, target stage
   leads jsonb := $j$[
-    ["Café Altura","Mariela Rojas","hola@cafealtura.bo","+591 71234567","cafealtura.bo","@cafealtura","Cafe","Cochabamba","BO","US",["presence","whatsapp_enquiries"],"2-5k","This month",["es"],"Google Maps","whatsapp","Café Tropero","found"],
-    ["Clínica Dental Sonrisa","Dr. Andrés Vaca","contacto@sonrisa.bo","+591 76543210","sonrisadental.bo",null,"Dental","Cochabamba","BO","US",["full_house","booking_deposits"],"5-10k","Next quarter",["es"],"Instagram search","whatsapp","Dental Smile Co.","screened"],
+    ["Café Altura","Mariela Rojas","hola@cafealtura.mx","+52 222 123 4567","cafealtura.mx","@cafealtura","Cafe","Puebla","MX","MX",["presence","whatsapp_enquiries"],"2-5k","This month",["es"],"Google Maps","whatsapp","Café Tropero","found"],
+    ["Clínica Dental Sonrisa","Dr. Andrés Vaca","contacto@sonrisa.mx","+52 222 654 3210","sonrisadental.mx",null,"Dental","Puebla","MX","MX",["full_house","booking_deposits"],"5-10k","Next quarter",["es"],"Instagram search","whatsapp","Dental Smile Co.","screened"],
     ["Brava Fitness Studio","Jess Navarro","jess@bravafit.com","+1 512 555 0144","bravafit.com","@bravafitatx","Fitness","Austin","US","US",["full_house","booking_deposits"],"5-10k","6-8 weeks",["en","es"],"Google Maps","email","Core Collective","draft_ready"],
     ["Maple & Oak Interiors","Claire Dubois","claire@mapleoak.ca","+1 416 555 0190","mapleoak.ca","@mapleoakinteriors","Interior design","Toronto","CA","CA",["presence","scroll_storytelling"],"5-10k","Spring",["en","fr"],"Houzz","email","Atelier Nord","draft_ready"],
     ["Taquería El Güero","Luis Ortega","luis@elguero.mx","+52 33 5555 0123","elguero.mx","@taqueriaelguero","Restaurant","Guadalajara","MX","MX",["presence","whatsapp_enquiries"],"2-5k","ASAP",["es"],"Instagram search","whatsapp","Pollos Brasa","draft_ready"],
-    ["Casa Tajibo Boutique Hotel","Valeria Suárez","reservas@casatajibo.com","+591 70011223","casatajibo.com","@casatajibo","Hospitality","Tarija","BO","US",["flagship","ai_whatsapp_bot","extra_language"],"10-20k","Before high season",["es","en"],"Booking.com","email","Selva Lodge","approved"],
+    ["Casa Tajibo Boutique Hotel","Valeria Suárez","reservas@casatajibo.com","+52 222 001 1223","casatajibo.com","@casatajibo","Hospitality","Oaxaca","MX","MX",["flagship","ai_whatsapp_bot","extra_language"],"10-20k","Before high season",["es","en"],"Booking.com","email","Selva Lodge","approved"],
     ["Northside Physio","Tom Whitaker","tom@northsidephysio.co.uk","+44 161 555 0101","northsidephysio.co.uk",null,"Healthcare","Manchester","UK","UK",["full_house","booking_deposits","local_seo"],"5-10k","Q1",["en"],"Google Maps","email","Dental Smile Co.","sent"],
     ["Bloom Florist Co.","Ava Chen","ava@bloomflorist.com.au","+61 3 5550 1234","bloomflorist.com.au","@bloomflorist.co","Retail","Melbourne","AU","AU",["presence","online_store"],"5-10k","Before Mother's Day",["en"],"Instagram search","instagram","Petal & Stem","sent"],
     ["Vela Yoga Barcelona","Núria Puig","hola@velayoga.es","+34 93 555 0177","velayoga.es","@velayogabcn","Wellness","Barcelona","ES","EU",["full_house","booking_deposits","extra_language"],"5-10k","2 months",["es","ca","en"],"Google Maps","email","Core Collective","replied"],
     ["Kinetic Auto Detailing","Marcus Reed","marcus@kineticdetail.com","+1 305 555 0110","kineticdetail.com","@kineticdetailmia","Automotive","Miami","US","US",["presence","booking_deposits","review_booster"],"2-5k","This month",["en","es"],"Yelp","whatsapp","Shine Garage","discovery"],
-    ["Panadería San Miguel","Rosa Mamani","pedidos@sanmiguel.bo","+591 72233445",null,"@panaderiasanmiguel","Bakery","La Paz","BO","US",["presence","online_payments"],"<2k","Flexible",["es"],"Referral","whatsapp","Café Tropero","discovery"],
+    ["Panadería San Miguel","Rosa Mamani","pedidos@sanmiguel.mx","+52 222 223 3445",null,"@panaderiasanmiguel","Bakery","Mérida","MX","MX",["presence","online_payments"],"<2k","Flexible",["es"],"Referral","whatsapp","Café Tropero","discovery"],
     ["Studio Lumen Architects","Ethan Park","ethan@studiolumen.ca","+1 604 555 0188","studiolumen.ca","@studiolumen","Architecture","Vancouver","CA","CA",["flagship","scroll_storytelling","brand_identity"],"20k+","Q2",["en"],"Awwwards","email","Atelier Nord","proposal"],
     ["Green Leaf Dental","Priya Shah","priya@greenleafdental.co.uk","+44 113 555 0166","greenleafdental.co.uk",null,"Dental","Leeds","UK","UK",["full_house","booking_deposits","ai_assistant"],"10-20k","8 weeks",["en"],"Google Maps","email","Dental Smile Co.","proposal"],
-    ["Andes Trek Expeditions","Diego Fernández","diego@andestrek.com","+591 77788990","andestrek.com","@andestrek","Tourism","La Paz","BO","US",["flagship","online_payments","extra_language"],"10-20k","Before July",["es","en"],"TripAdvisor","email","Selva Lodge","signed"],
-    ["Sabor Cruceño Catering","Carla Justiniano","eventos@saborcruceno.bo","+591 73344556","saborcruceno.bo","@saborcruceno","Catering","Sucre","BO","US",["full_house","events","online_payments"],"5-10k","Wedding season",["es"],"Instagram search","whatsapp","Pollos Brasa","in_delivery"],
+    ["Andes Trek Expeditions","Diego Fernández","diego@andestrek.com","+52 222 778 8990","andestrek.com","@andestrek","Tourism","Mérida","MX","MX",["flagship","online_payments","extra_language"],"10-20k","Before July",["es","en"],"TripAdvisor","email","Selva Lodge","signed"],
+    ["Sabor Poblano Catering","Carla Justiniano","eventos@saborpoblano.mx","+52 222 334 4556","saborpoblano.mx","@saborpoblano","Catering","Querétaro","MX","MX",["full_house","events","online_payments"],"5-10k","Wedding season",["es"],"Instagram search","whatsapp","Pollos Brasa","in_delivery"],
     ["Pulse Pilates","Fernanda Garza","fer@pulsepilates.mx","+52 81 5555 0144","pulsepilates.mx","@pulsepilatesmty","Fitness","Monterrey","MX","MX",["presence","booking_deposits"],"2-5k","ASAP",["es"],"Google Maps","whatsapp","Core Collective","in_delivery"],
     ["Harbour Legal","James O'Neill","james@harbourlegal.com.au","+61 2 5550 9876","harbourlegal.com.au",null,"Legal","Sydney","AU","AU",["full_house","copywriting"],"10-20k","Q4",["en"],"LinkedIn","email","Counsel & Co","delivered"],
-    ["Nido Kids Academy","Lucía Paz","direccion@nidokids.bo","+591 75566778","nidokids.bo","@nidokidsscz","Education","Cochabamba","BO","US",["presence","whatsapp_enquiries"],"2-5k","Before enrolment",["es"],"Facebook groups","whatsapp","Little Steps","care_plan"],
+    ["Nido Kids Academy","Lucía Paz","direccion@nidokids.mx","+52 222 556 6778","nidokids.mx","@nidokidspue","Education","Puebla","MX","MX",["presence","whatsapp_enquiries"],"2-5k","Before enrolment",["es"],"Facebook groups","whatsapp","Little Steps","care_plan"],
     ["Ruta 4 Coffee Roasters","Sam Ortiz","sam@ruta4coffee.com","+1 720 555 0133","ruta4coffee.com","@ruta4coffee","Cafe","Denver","US","US",["full_house","online_store","monthly_seo"],"5-10k","6 weeks",["en","es"],"Instagram search","instagram","Café Tropero","care_plan"],
     ["QuickFix Plumbing","Dan Miller","dan@quickfixplumb.com","+1 214 555 0102","quickfixplumb.com",null,"Trades","Dallas","US","US",["base"],"<2k","ASAP",["en"],"Google Maps","email",null,"lost"],
-    ["Ferretería Central","Jorge Peña","ventas@ferreteriacentral.bo","+591 70099887","ferreteriacentral.bo",null,"Retail","Oruro","BO","US",["presence"],"<2k","Unknown",["es"],"Google Maps","whatsapp",null,"do_not_contact"]
+    ["Ferretería Central","Jorge Peña","ventas@ferreteriacentral.mx","+52 222 009 9887","ferreteriacentral.mx",null,"Retail","León","MX","MX",["presence"],"<2k","Unknown",["es"],"Google Maps","whatsapp",null,"do_not_contact"]
   ]$j$;
   item jsonb; target text; i int := 0;
   stage_order text[] := array['found','screened','draft_ready','approved','sent','replied','discovery','proposal','signed','in_delivery','delivered','care_plan'];
@@ -282,7 +282,7 @@ begin
   ----------------------------------------------------------------------------
   perform pg_temp.act('hunter');
   r := public.create_lead(p_business => 'Mirador Rooftop Bistro', p_contact_name => 'Andrea Vidal',
-         p_phone => '+591 76611223', p_city => 'Cochabamba', p_country => 'BO', p_industry => 'Restaurant',
+         p_phone => '+52 222 661 1223', p_city => 'Puebla', p_country => 'MX', p_industry => 'Restaurant',
          p_source => 'Google Maps', p_channel => 'whatsapp', p_street => 'Av. América 455',
          p_hold => true, p_hold_reason => 'Website domain unconfirmed; Google listing says temporarily closed.',
          p_source_key => 'DEMO-201');
@@ -295,12 +295,12 @@ begin
     (select ld.id from public.leads ld join public.companies cc on cc.id = ld.company_id where cc.name = 'Kinetic Auto Detailing'),
     'sister', 'Same owner (Marcus Reed); second location or a rebrand? Needs Marvin to decide before outreach.');
   r := public.create_leads_bulk($b$[
-    {"business": "Lavandería Burbuja", "phone": "+591 74455667", "city": "Tarija", "country": "BO", "industry": "Laundry",
+    {"business": "Lavandería Burbuja", "phone": "+52 222 445 5667", "city": "Oaxaca", "country": "MX", "industry": "Laundry",
      "source": "Google Maps", "channel": "whatsapp", "source_key": "P527-428", "street": "Calle Ingavi 233",
-     "domain_status": "NSC", "website_problem_type": "no_site", "whatsapp": "+591 74455667",
-     "whatsapp_source_url": "https://maps.google.com/?q=Lavanderia+Burbuja+Tarija", "rating": 4.7, "review_count": 58,
+     "domain_status": "NSC", "website_problem_type": "no_site", "whatsapp": "+52 222 445 5667",
+     "whatsapp_source_url": "https://maps.google.com/?q=Lavanderia+Burbuja+Oaxaca", "rating": 4.7, "review_count": 58,
      "rating_source": "Google Maps"},
-    {"business": "Óptica Visión Clara", "email": "contacto@visionclara.example", "city": "Sucre", "country": "BO",
+    {"business": "Óptica Visión Clara", "email": "contacto@visionclara.example", "city": "Querétaro", "country": "MX",
      "industry": "Optician", "source": "Google Maps", "channel": "email", "source_key": "P527-429",
      "website": "visionclara.example", "domain_status": "VERIFIED", "domain_proof_url": "https://visionclara.example",
      "website_problem_type": "non_mobile", "email_source_url": "https://visionclara.example/contacto",

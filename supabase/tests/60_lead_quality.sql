@@ -10,7 +10,7 @@ do $$
 declare r jsonb;
 begin
   r := public.create_lead(p_business => 'Quality Fixture Bakery', p_email => 'hola@qfbakery.example', p_channel => 'email',
-         p_city => 'Lima', p_country => 'PE', p_street => 'Av. Larco 1150', p_source_key => 'P527-428',
+         p_city => 'Lima', p_country => 'PE', p_languages => '{es}', p_street => 'Av. Larco 1150', p_source_key => 'P527-428',
          p_details => '{"domain_status": "VERIFIED", "domain_proof_url": "https://qfbakery.example", "website_problem_type": "outdated",
                         "whatsapp": "+51 999 111 222", "whatsapp_source_url": "https://qfbakery.example/contacto",
                         "rating": 4.6, "review_count": 212, "rating_source": "Google Maps",
@@ -18,7 +18,7 @@ begin
   perform set_config('tests.q1', r->>'lead_id', false);
   perform tests.eq(r->>'status', 'created', 'fixture lead created');
   r := public.create_lead(p_business => 'Quality Fixture Gym', p_email => 'hi@qfgym.example', p_channel => 'email',
-         p_city => 'Quito', p_country => 'EC');
+         p_city => 'Quito', p_country => 'EC', p_languages => '{es}');
   perform set_config('tests.q2', r->>'lead_id', false);
 end $$;
 reset role;
@@ -79,11 +79,11 @@ select tests.expect_error($$select public.create_lead(p_business => 'Held No Rea
 do $$
 declare r jsonb;
 begin
-  r := public.create_lead(p_business => 'Parked Pizzeria Oruro', p_phone => '+591 70123456', p_city => 'Oruro', p_country => 'BO',
+  r := public.create_lead(p_business => 'Parked Pizzeria Arequipa', p_phone => '+51 970 123 456', p_city => 'Arequipa', p_country => 'PE',
                           p_hold => true, p_hold_reason => 'Domain unconfirmed');
   perform tests.eq(r->>'stage', 'held', '#9 held lead is stored at stage held');
   perform set_config('tests.held', r->>'lead_id', false);
-  perform tests.eq((public.create_lead(p_business => 'Parked Pizzeria Oruro'))->>'status', 'duplicate',
+  perform tests.eq((public.create_lead(p_business => 'Parked Pizzeria Arequipa'))->>'status', 'duplicate',
                    '#9 duplicate check matches against held leads');
   r := public.create_lead(p_business => 'Plaza 24 Coffee', p_city => 'Santa Cruz de la Sierra');
   perform tests.eq(r->>'status', 'excluded_region', '#9 Santa Cruz de la Sierra lead refused');
@@ -98,7 +98,7 @@ reset role;
 select tests.login('jordan');
 set role authenticated;
 select tests.expect_error($$select public.screen_lead(current_setting('tests.held')::uuid, true)$$, 'only found/screened');
-select tests.expect_error($$select public.create_draft(current_setting('tests.held')::uuid, 'Hi', 'whatsapp', p_recipient => '+591 70123456')$$,
+select tests.expect_error($$select public.create_draft(current_setting('tests.held')::uuid, 'Hi', 'whatsapp', p_recipient => '+51 970 123 456')$$,
                           'lead is held');
 reset role;
 
@@ -119,8 +119,10 @@ set role authenticated;
 select tests.expect_error($$select public.screen_lead(current_setting('tests.q1')::uuid, true, 80, 'ok')$$, 'xx-never-xx')
   where false;  -- screening itself is not gated on the manual check
 select public.screen_lead(current_setting('tests.q1')::uuid, true, 80, 'Good fit');
-select tests.expect_error($$select public.create_draft(current_setting('tests.q1')::uuid, 'Hola', p_recipient => 'hola@qfbakery.example')$$,
-                          'manual check is PENDING');
+-- since 20261212000011 PENDING no longer blocks drafting, only batching/approval/send (see 70_pipeline_unblock.sql)
+select tests.eq(cardinality(public.drafting_blockers(current_setting('tests.q1')::uuid)), 0, '#5 PENDING does not block drafting');
+select tests.eq(array_to_string(public.outreach_blockers(current_setting('tests.q1')::uuid), ';') like '%PENDING%', true,
+                '#5 PENDING still blocks outreach');
 reset role;
 select tests.login('marvin');
 set role authenticated;

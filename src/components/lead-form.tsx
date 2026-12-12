@@ -17,16 +17,21 @@ type Existing = { id: string; code: string; name: string; stage: string; email: 
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const phoneTail = (s: string) => { const d = s.replace(/\D/g, ""); return d.length >= 7 ? d.slice(-8) : ""; };
-/** Mirrors public.is_excluded_region(): Santa Cruz de la Sierra leads are never stored. */
-const excludedRegion = (city?: string, country?: string) => {
+/** Mirrors public.excluded_lead_reason(): Santa Cruz de la Sierra / Bolivia leads are never stored. */
+const excludedRegion = (city?: string, country?: string, street?: string, phone?: string, market?: string) => {
   const c = norm(city ?? "");
-  return c === "santacruzdelasierra" || (c === "santacruz" && ["", "bo", "bol", "bolivia"].includes((country ?? "").trim().toLowerCase()));
+  const ctry = (country ?? "").trim().toLowerCase();
+  const addr = `${city ?? ""} ${street ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return ["bo", "bol", "bolivia"].includes(ctry) || (market ?? "").toUpperCase() === "BO"
+    || /^\s*(\+|00)\s*591/.test(phone ?? "")
+    || /santa\s*cruz\s*de\s*la\s*sierra/.test(addr) || (/santa\s*cruz/.test(addr) && /bolivia/.test(addr))
+    || /\bscz\b/.test(addr) || (c === "santacruz" && ctry === "");
 };
 
 export function LeadForm({ markets, services, existing, demo }: { markets: Opt[]; services: Opt[]; existing: Existing[]; demo: boolean }) {
   const router = useRouter();
-  const [f, setF] = useState<NewLeadInput>({ business: "", market: "US", service_interest: [], budget_band: "unknown", languages: ["es"], channel: "whatsapp", domain_status: "UNVERIFIED" });
-  const outOfRegion = excludedRegion(f.city, f.country);
+  const [f, setF] = useState<NewLeadInput>({ business: "", market: "US", service_interest: [], budget_band: "unknown", languages: [], channel: "whatsapp", domain_status: "UNVERIFIED" });
+  const outOfRegion = excludedRegion(f.city, f.country, f.street, f.phone, f.market);
   const [dups, setDups] = useState<Dup[]>([]);
   const [dnc, setDnc] = useState<{ kind: string; value: string; reason: string }[]>([]);
   const [error, setError] = useState<string | null>(null);

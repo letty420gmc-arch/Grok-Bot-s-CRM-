@@ -27,7 +27,7 @@ reset role;
 select tests.login('marvin');
 set role authenticated;
 select set_config('tests.mlead', (public.create_lead(p_business => 'Approval Path Florist', p_channel => 'email',
-  p_email => 'hello@approvalpath.example', p_city => 'Lima', p_country => 'PE',
+  p_email => 'hello@approvalpath.example', p_city => 'Lima', p_country => 'PE', p_languages => '{es}',
   p_details => '{"domain_status": "VERIFIED", "domain_proof_url": "https://approvalpath.example"}'))->>'lead_id', false);
 select public.set_manual_check(current_setting('tests.mlead')::uuid, 'PASS', 'test');
 reset role;

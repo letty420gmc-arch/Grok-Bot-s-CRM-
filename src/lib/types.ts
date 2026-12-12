@@ -6,7 +6,7 @@ export type Stage =
 export type AgentCode = "letty" | "marvin" | "top_g" | "hunter" | "jordan" | "quinn" | "dana";
 /** Admins: full access (mirrors public.is_admin()). */
 export const ADMINS: readonly string[] = ["letty", "marvin", "top_g"];
-export type Channel = "whatsapp" | "email" | "instagram";
+export type Channel = "whatsapp" | "email" | "instagram" | "facebook" | "contact_form";
 
 export interface Agent {
   code: AgentCode; name: string; kind: "human" | "ai"; title: string;
