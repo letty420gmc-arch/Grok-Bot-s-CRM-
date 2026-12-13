@@ -207,7 +207,18 @@ Every manual move needs a reason and is recorded in `stage_changes`.
 | referral status | `requested`, `received`, `contacted`, `converted`, `dead` |
 | lesson category | `targeting`, `outreach`, `discovery`, `pricing`, `delivery`, `general` |
 
-### Catalogue codes (prices in USD; other markets are converted)
+### Catalogue codes (prices match marvzstudio.com/#pricing)
+
+The catalogue mirrors the public price list on https://marvzstudio.com/#pricing exactly (migration
+`20261213000017`). Packages have explicit prices per market (US$ / CA$ / MX$ / £ / € / A$); add-ons, care
+plans and bonuses are US$ × the market factor, rounded the way the site rounds (one-off prices end in 90,
+monthly ones in 9). Call `get_price_list(p_market)` to get every price in the prospect's currency.
+
+| Package | US | CA | MX | UK | EU | AU |
+|---|---|---|---|---|---|---|
+| `presence` | 2,900 | 3,900 | 24,900 | 2,400 | 2,700 | 4,400 |
+| `full_house` | 5,900 | 7,900 | 49,900 | 4,900 | 5,400 | 8,900 |
+| `flagship` | 11,900 | 15,900 | 99,900 | 9,900 | 10,900 | 17,900 |
 
 ### Evidence & sourced fields
 
@@ -220,7 +231,7 @@ Every manual move needs a reason and is recorded in `stage_changes`.
 `…_checked_at` and `last_verified_at` are stamped automatically when you set a value or its source URL.
 All of these are plain columns, so you can filter on them: `GET /rest/v1/leads?domain_status=eq.UNVERIFIED`.
 
-**Packages** (`p_package`): `base` Base site $1,900 (2–3 wks) · `presence` Presence $2,900 (2–3 wks, 1 mo Basic Care) ·
+**Packages** (`p_package`): `base` Base site $1,900 (up to 5 pages) · `presence` Presence $2,900 (2–3 wks, 1 mo Basic Care) ·
 `full_house` Full House $5,900 (4–5 wks, 3 mo Pro Care) · `flagship` Flagship $11,900 (7–9 wks, 6 mo Pro Care + 3 mo AI usage)
 
 **Add-ons** (`p_addons` / `p_service_interest`): `online_store` 1,900 · `booking_deposits` 1,200 · `online_payments` 790 ·
@@ -229,11 +240,32 @@ All of these are plain columns, so you can filter on them: `GET /rest/v1/leads?d
 `copywriting` 790 · `blog` 490 · `scroll_storytelling` 1,900 · `brand_identity` 1,900 · `ai_assistant` 1,290 + 69/mo ·
 `ai_whatsapp_bot` 1,900 + 149/mo · `installable_app` 690 · `edit_panel` 790 · `domain_email` 190
 
-**Care plans** (`p_care_plan` / `p_plan_code`): `basic` $129/mo (1 h) · `pro` $249/mo (3 h) · `growth` $449/mo (6 h)
+**Care plans** (`p_care_plan` / `p_plan_code`): `basic` Basic Care $129/mo (1 h) · `pro` Pro Care $249/mo (3 h) · `growth` Growth Partner $449/mo (6 h)
+
+**Bonuses** (free with packages, never sold separately): `qrkit` QR kit (worth $250) · `launch` Launch promo pack ($450) ·
+`switch` Go-direct kit ($350) · `calls` Growth calls ($600). Presence: QR kit. Full House: QR kit, launch, go-direct.
+Flagship: all four.
+
+**What each package already includes** (these add-ons are not charged again if you list them):
+Presence: `whatsapp_enquiries`, `local_seo`, `analytics`, `edit_panel`, `review_booster`.
+Full House: Presence's plus `booking_deposits`, `online_store`, `online_payments`, `copywriting`, 1× `extra_language`, 3× `extra_page`.
+Flagship: Full House's plus `scroll_storytelling`, `ai_assistant`, `brand_identity`, `installable_app`, `gift_cards`, `events`,
+2× `extra_language`, 5× `extra_page`. For `extra_page` / `extra_language`, `qty` is **extra on top** of what the package includes.
+
+Guarantees to mention (never invent others): Love-It Guarantee, On-Time Guarantee, Full-House Promise (Full House and
+Flagship), "Yours, forever" (no lock-in, no cut of sales). Read them with `GET /rest/v1/catalogue_terms?key=eq.guarantees`.
 
 Rush delivery: +25% of the one-off total. Capacity: max **4 new projects per month**. Hourly rate without a plan: $95.
 The live catalogue is readable at `GET /rest/v1/catalogue_packages`, `/catalogue_addons`, `/catalogue_care_plans`,
-`/catalogue_package_prices`, `/markets`. **Never quote a price yourself; use `quote_deal`.**
+`/catalogue_package_prices`, `/catalogue_bonuses`, `/markets`. **Never quote a price yourself; use `quote_deal`.**
+
+### Portfolio (live work on marvzstudio.com)
+
+`portfolio_projects` holds all 50 live projects from https://marvzstudio.com: `slug`, `name`, `sector`, `kind`,
+`tagline`, `description`, `tags`, `live_url`, `case_study`. Case studies (Haras La Alhambra, Fogo de Chão,
+RestoBar OS) live at `https://marvzstudio.com/work/<slug>/`. Use `get_portfolio` to pick the closest example for a
+lead and store its slug in `portfolio_case` (`screen_lead` / `create_lead`). Link prospects to the project's
+`live_url` or case-study URL, or to https://marvzstudio.com for the whole portfolio.
 
 ---
 
@@ -287,17 +319,31 @@ punctuation and phone formatting.
 #### `find_duplicate_leads(p_business text?, p_email text?, p_phone text?, p_website text?, p_instagram text?)`
 Returns an array of possible duplicates: `[{ "lead_id", "code", "business", "stage", "matched_on": ["phone"] }]`.
 
+#### `get_price_list(p_market text = 'US')`
+Every package, add-on, care plan, bonus, the hourly rate and the guarantees in one market's currency, exactly as
+marvzstudio.com shows them. Markets without a price list (AE, BO) are refused.
+
+#### `get_portfolio(p_sector text?, p_kind text?, p_search text?)`
+Live portfolio projects, case studies first. Filters are case-insensitive substrings, e.g.
+`{"p_sector":"Hospitality"}`, `{"p_kind":"ordering"}`, `{"p_search":"booking"}`. Each item has `slug`, `name`,
+`sector`, `kind`, `tagline`, `description`, `tags`, `live_url`, `case_study_url`.
+
 #### `quote_deal(p_package text, p_addons jsonb = [], p_market text = 'US', p_payment_plan text = '50_50', p_rush boolean = false, p_care_plan text?)`
-Read-only price calculation from the catalogue. Unknown codes are refused.
+Read-only price calculation from the catalogue, the same way the quote builder on marvzstudio.com works:
+add-ons the package already includes are not charged again, the package's care plan applies when `p_care_plan` is
+empty (billed from `monthly_starts_month`), and rush is +25% rounded to whole units. Unknown codes are refused.
 `p_addons`: `[{"code":"booking_deposits"},{"code":"extra_page","qty":2}]` (`qty` only for `extra_page`, `extra_language`).
 ```json
 { "p_package": "full_house", "p_addons": [{"code":"booking_deposits"},{"code":"extra_page","qty":2}],
   "p_market": "US", "p_payment_plan": "40_30_30", "p_rush": true }
-→ { "market": "US", "currency": "USD", "lines": [ … ], "one_off_subtotal": 7480, "rush_fee": 1870,
-    "one_off_total": 9350, "monthly_total": 0, "one_off_total_usd": 9350, "monthly_total_usd": 0,
-    "payment_schedule": [ {"label":"Kickoff deposit","percent":40,"amount":3740},
-                          {"label":"Design approval","percent":30,"amount":2805},
-                          {"label":"Launch","percent":30,"amount":2805} ],
+→ { "market": "US", "currency": "USD", "lines": [ … ], "one_off_subtotal": 6280, "rush_fee": 1570,
+    "one_off_total": 7850, "monthly_total": 249, "monthly_starts_month": 4, "one_off_total_usd": 7850,
+    "not_charged": [ {"code":"booking_deposits","reason":"already included in Full House"} ],
+    "value_if_bought_separately": …, "savings_percent": …, "bonus_value": 1050,
+    "case_study_url": "https://marvzstudio.com/work/fogo-de-chao/",
+    "payment_schedule": [ {"label":"Kickoff deposit","percent":40,"amount":3140},
+                          {"label":"Design approval","percent":30,"amount":2355},
+                          {"label":"Launch","percent":30,"amount":2355} ],
     "included": [{"item":"3 month(s) Pro Care"}], "timeline_weeks": [4,5],
     "notes": "Prices exclude tax and payment-processor fees." }
 ```

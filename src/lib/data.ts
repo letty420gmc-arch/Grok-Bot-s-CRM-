@@ -41,7 +41,7 @@ const ORDER: Partial<Record<TableName, string>> = {
 // Stable sort key for paging through tables that have no natural order.
 const KEY: Partial<Record<TableName, string[]>> = {
   agents: ["code"], markets: ["code"], catalogue_packages: ["code"], catalogue_addons: ["code"],
-  catalogue_care_plans: ["code"], catalogue_terms: ["key"], catalogue_package_prices: ["package_code", "market_code"],
+  catalogue_care_plans: ["code"], catalogue_terms: ["key"], catalogue_bonuses: ["code"], portfolio_projects: ["slug"], catalogue_package_prices: ["package_code", "market_code"],
 };
 
 /**

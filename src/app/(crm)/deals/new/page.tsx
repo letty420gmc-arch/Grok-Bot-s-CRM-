@@ -9,7 +9,7 @@ export default async function DealBuilderPage({ searchParams }: { searchParams: 
   const { lead } = await searchParams;
   const me = await getMe();
   const t = await getTables("markets", "catalogue_packages", "catalogue_package_prices", "catalogue_addons", "catalogue_care_plans",
-    "catalogue_terms", "leads", "companies", "projects");
+    "catalogue_terms", "leads", "companies", "projects", "catalogue_bonuses");
   const company = new Map(t.companies.map((c) => [c.id, c]));
   const leads = t.leads
     .filter((l) => !["lost", "do_not_contact"].includes(l.stage))
@@ -21,7 +21,7 @@ export default async function DealBuilderPage({ searchParams }: { searchParams: 
     <div>
       <PageHeader title="Deal builder" subtitle="Package + add-ons + market + payment plan + rush → quote and payment milestones. Saving re-quotes in the database." />
       <DealBuilder
-        cat={{ markets: t.markets.sort((a, b) => a.sort - b.sort), packages: t.catalogue_packages, prices: t.catalogue_package_prices, addons: t.catalogue_addons, carePlans: t.catalogue_care_plans.sort((a, b) => a.sort - b.sort) }}
+        cat={{ markets: t.markets.sort((a, b) => a.sort - b.sort), packages: t.catalogue_packages, prices: t.catalogue_package_prices, addons: t.catalogue_addons, carePlans: t.catalogue_care_plans.sort((a, b) => a.sort - b.sort), bonuses: t.catalogue_bonuses }}
         leads={leads} initialLead={lead ?? null} demo={!!me?.demo} rushPercent={rush} capacity={{ used: cap.used, limit: cap.limit }}
       />
     </div>

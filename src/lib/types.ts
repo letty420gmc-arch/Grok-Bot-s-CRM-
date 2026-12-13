@@ -18,11 +18,20 @@ export interface Package {
   code: string; name: string; price_usd: number; weeks_min: number | null; weeks_max: number | null;
   included_care_plan: string | null; included_care_months: number; ai_usage_months: number;
   description: string | null; includes: string[]; sort: number; active: boolean;
+  // marvzstudio.com offer (migration 20261213000017)
+  tagline?: string | null; best_for?: string | null; items?: Record<string, number>; bonuses?: string[];
+  payment_plan?: "50_50" | "40_30_30"; featured?: boolean; promise?: boolean; case_slug?: string | null; site_id?: string | null;
 }
 export interface PackagePrice { package_code: string; market_code: string; price: number }
 export interface Addon {
   code: string; name: string; price_usd: number; monthly_usd: number; per_unit: boolean;
   unit_label: string | null; description: string | null; sort: number; active: boolean;
+  site_id?: string | null; category?: string | null; popular?: boolean;
+}
+export interface Bonus { code: string; name: string; description: string | null; value_usd: number; sort: number }
+export interface PortfolioProject {
+  slug: string; name: string; sector: string | null; kind: string | null; tagline: string | null; description: string | null;
+  languages: string | null; tags: string[]; live_url: string | null; case_study: boolean; sort: number; active: boolean;
 }
 export interface CarePlan { code: string; name: string; monthly_usd: number; hours_included: number; description: string | null; sort: number }
 export interface Term { key: string; value: unknown; description: string | null }
@@ -121,6 +130,7 @@ export interface DoNotContact { id: string; kind: string; value: string; reason:
 export interface Tables {
   agents: Agent[]; markets: Market[]; catalogue_packages: Package[]; catalogue_package_prices: PackagePrice[];
   catalogue_addons: Addon[]; catalogue_care_plans: CarePlan[]; catalogue_terms: Term[];
+  catalogue_bonuses: Bonus[]; portfolio_projects: PortfolioProject[];
   companies: Company[]; contacts: Contact[]; leads: Lead[]; stage_changes: StageChange[];
   approval_batches: Batch[]; outreach_drafts: Draft[]; discovery_notes: DiscoveryNote[];
   deals: Deal[]; deal_items: DealItem[]; proposals: Proposal[]; projects: Project[]; scopes: Scope[];

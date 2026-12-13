@@ -161,9 +161,11 @@ export function DealBuilder({ cat, leads, initialLead, demo, rushPercent, capaci
         </ul>
         <div className="border-t border-line px-4 py-3">
           <div className="flex items-baseline justify-between"><span className="text-ink-2">One-off total</span><span data-testid="quote-total" className="text-[26px] font-semibold tracking-[-0.03em] tabular-nums">{fmt(q.total)}</span></div>
-          {q.monthly > 0 && <div className="flex justify-between text-ink-2"><span>Recurring</span><span className="tabular-nums">{fmt(q.monthly)}/mo</span></div>}
+          {q.monthly > 0 && <div className="flex justify-between text-ink-2"><span>Recurring{q.monthlyFromMonth && q.monthlyFromMonth > 1 ? ` · from month ${q.monthlyFromMonth}` : ""}</span><span className="tabular-nums">{fmt(q.monthly)}/mo</span></div>}
+          {q.valueIfSeparate != null && <div className="flex justify-between text-[12px] text-ink-3"><span>Bought separately · save {q.savingsPercent}%</span><span className="tabular-nums line-through">{fmt(q.valueIfSeparate)}</span></div>}
           {q.currency !== "USD" && <div className="flex justify-between text-[12px] text-ink-3"><span>USD equivalent</span><span className="tabular-nums">{money(q.totalUsd)}</span></div>}
           {q.included.length > 0 && <div className="mt-2 text-[12px] text-emerald-300">Included: {q.included.join(" · ")}</div>}
+          {q.notCharged.length > 0 && <div className="mt-1 text-[12px] text-ink-3">Not charged (already in the package): {q.notCharged.join(", ")}</div>}
         </div>
         <div className="border-t border-line px-4 py-3">
           <div className="card-t mb-2">Payment milestones</div>

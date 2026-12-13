@@ -4,7 +4,7 @@ import clsx from "clsx";
 import {
   Activity, AlertTriangle, ArrowRight, Ban, BookOpen, Bot, Calculator, CheckCheck, ChevronRight, CornerDownLeft,
   FolderKanban, HeartHandshake, Kanban, LayoutDashboard, LifeBuoy, LogOut, Menu, Package, Plus, Search, TrendingUp,
-  User, Users, X,
+  User, Users, X, Images,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -90,6 +90,7 @@ export function Shell({
         { href: "/revenue", label: "Revenue", icon: <TrendingUp size={15} />, key: "r" },
         { href: "/care", label: "Care plans", icon: <LifeBuoy size={15} />, key: "k" },
         { href: "/catalogue", label: "Catalogue", icon: <Package size={15} />, key: "c" },
+        { href: "/portfolio", label: "Portfolio", icon: <Images size={15} />, key: "w" },
       ],
     },
     {

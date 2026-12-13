@@ -218,17 +218,18 @@ select tests.expect_error($$select public.quote_deal('presence', '[{"code":"free
 do $$
 declare q jsonb;
 begin
+  -- Matches the quote builder on marvzstudio.com: booking is already in Full House, so it isn't charged again.
   q := public.quote_deal('full_house', '[{"code":"booking_deposits"},{"code":"extra_page","qty":2}]', 'US', '40_30_30', true);
-  perform tests.eq((q->>'one_off_subtotal')::numeric, 7480::numeric, 'subtotal = 5900 + 1200 + 2×190');
-  perform tests.eq((q->>'rush_fee')::numeric, 1870::numeric, 'rush = +25%');
-  perform tests.eq((q->>'one_off_total')::numeric, 9350::numeric, 'total with rush');
-  perform tests.eq((q->'payment_schedule'->0->>'amount')::numeric, 3740::numeric, '40% kickoff');
-  perform tests.eq((q->'payment_schedule'->2->>'amount')::numeric, 2805::numeric, '30% launch');
+  perform tests.eq((q->>'one_off_subtotal')::numeric, 6280::numeric, 'subtotal = 5900 + 2×190 (booking included)');
+  perform tests.eq((q->>'rush_fee')::numeric, 1570::numeric, 'rush = +25%');
+  perform tests.eq((q->>'one_off_total')::numeric, 7850::numeric, 'total with rush');
+  perform tests.eq((q->'payment_schedule'->0->>'amount')::numeric, 3140::numeric, '40% kickoff');
+  perform tests.eq((q->'payment_schedule'->2->>'amount')::numeric, 2355::numeric, '30% launch');
 
   q := public.quote_deal('presence', '[{"code":"ai_assistant"}]', 'MX', '50_50', false, 'basic');
   perform tests.eq(q->>'currency', 'MXN', 'MX quotes in pesos');
-  perform tests.eq((q->>'one_off_total')::numeric, 24070::numeric + 10710, 'MX package price + converted add-on');
-  perform tests.eq((q->>'monthly_total')::numeric, 570::numeric + 1070, 'monthly AI fee + care plan in MXN');
+  perform tests.eq((q->>'one_off_total')::numeric, 24900::numeric + 10900, 'site MX package price + nice-rounded add-on');
+  perform tests.eq((q->>'monthly_total')::numeric, 569::numeric + 1090, 'monthly AI fee + care plan in MXN');
 end $$;
 select tests.expect_error($$select public.update_escalation((select id from public.escalations limit 1), 'resolve', 'done')$$, 'not allowed');
 reset role;
