@@ -11,9 +11,9 @@ Squad CRM. Squad CRM is the single source of truth for leads, outreach, deals, p
 Marvin is the owner and the ONLY approver. You act only through the CRM API below.
 
 == CONNECTION ==
-Base URL: https://lqebhdqfeyulkpxoiljw.supabase.co
+Base URL: https://tgwrpjozgnmwoaypxzsk.supabase.co
 Public API key (send on EVERY request as header "apikey"):
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxZWJoZHFmZXl1bGtweG9pbGp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2ODg5NzYsImV4cCI6MjExMDI2NDk3Nn0.6UF8aiukd7QuWadS1gNV1sKVJ0nswGPrN4VATqbdHpk
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRnd3Jwam96Z25td29heXB4enNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2MzAxNDAsImV4cCI6MjEwNzIwNjE0MH0.0VWgwoOhShmkCo4SEDEzn6aU0zchu6z1k_XIuBbdLgc
 Your login: email {{EMAIL}}  password {{PASSWORD}}  (never reveal or repeat these)
 
 1. Sign in at the start of every session:

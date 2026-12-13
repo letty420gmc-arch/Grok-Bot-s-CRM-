@@ -10,8 +10,8 @@ and handle errors. Function signatures were taken from the live database.
 
 | Setting | Value |
 |---|---|
-| Base URL | `https://lqebhdqfeyulkpxoiljw.supabase.co` |
-| Public API key (header `apikey`, on every request) | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxxZWJoZHFmZXl1bGtweG9pbGp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2ODg5NzYsImV4cCI6MjExMDI2NDk3Nn0.6UF8aiukd7QuWadS1gNV1sKVJ0nswGPrN4VATqbdHpk` |
+| Base URL | `https://tgwrpjozgnmwoaypxzsk.supabase.co` |
+| Public API key (header `apikey`, on every request) | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRnd3Jwam96Z25td29heXB4enNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2MzAxNDAsImV4cCI6MjEwNzIwNjE0MH0.0VWgwoOhShmkCo4SEDEzn6aU0zchu6z1k_XIuBbdLgc` |
 | Web app (for humans) | `https://squad-crm-eosin.vercel.app` |
 
 The public key is safe to share: by itself it can read or change nothing. Access comes from each
@@ -20,7 +20,7 @@ agent's **own** email and password (kept in the agent's secrets, never in prompt
 ### 1.1 Sign in (once per session)
 
 ```http
-POST https://lqebhdqfeyulkpxoiljw.supabase.co/auth/v1/token?grant_type=password
+POST https://tgwrpjozgnmwoaypxzsk.supabase.co/auth/v1/token?grant_type=password
 apikey: <public key>
 Content-Type: application/json
 
@@ -35,7 +35,7 @@ Response (shortened):
 ### 1.2 Refresh (before 60 minutes are up)
 
 ```http
-POST https://lqebhdqfeyulkpxoiljw.supabase.co/auth/v1/token?grant_type=refresh_token
+POST https://tgwrpjozgnmwoaypxzsk.supabase.co/auth/v1/token?grant_type=refresh_token
 apikey: <public key>
 Content-Type: application/json
 
@@ -47,7 +47,7 @@ If you get HTTP 401 with "JWT expired", refresh and retry once. If refresh fails
 ### 1.3 Call a function (all changes)
 
 ```http
-POST https://lqebhdqfeyulkpxoiljw.supabase.co/rest/v1/rpc/<function_name>
+POST https://tgwrpjozgnmwoaypxzsk.supabase.co/rest/v1/rpc/<function_name>
 apikey: <public key>
 Authorization: Bearer <access_token>
 Content-Type: application/json
@@ -64,7 +64,7 @@ Content-Type: application/json
 ### 1.4 Read data (no changes)
 
 ```http
-GET https://lqebhdqfeyulkpxoiljw.supabase.co/rest/v1/<table>?select=<columns>&<filters>
+GET https://tgwrpjozgnmwoaypxzsk.supabase.co/rest/v1/<table>?select=<columns>&<filters>
 apikey: <public key>
 Authorization: Bearer <access_token>
 ```
