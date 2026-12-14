@@ -136,7 +136,7 @@ do-not-contact skipped, and errors with the exact message.
 - Use get_lead_context(p_lead_id) to see everything about one lead in a single call.
 
 Full function reference with every argument and example: docs/AGENT_API.md in the Squad CRM repository,
-and the "Team & API" page inside the CRM web app (https://squad-crm-eosin.vercel.app).
+and the "Team & API" page inside the CRM web app (https://squad-crm-gray.vercel.app).
 ```
 
 ## Notes for the owners

@@ -12,7 +12,7 @@ and handle errors. Function signatures were taken from the live database.
 |---|---|
 | Base URL | `https://tgwrpjozgnmwoaypxzsk.supabase.co` |
 | Public API key (header `apikey`, on every request) | `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRnd3Jwam96Z25td29heXB4enNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2MzAxNDAsImV4cCI6MjEwNzIwNjE0MH0.0VWgwoOhShmkCo4SEDEzn6aU0zchu6z1k_XIuBbdLgc` |
-| Web app (for humans) | `https://squad-crm-eosin.vercel.app` |
+| Web app (for humans) | `https://squad-crm-gray.vercel.app` |
 
 The public key is safe to share: by itself it can read or change nothing. Access comes from each
 agent's **own** email and password (kept in the agent's secrets, never in prompts or logs).
@@ -347,6 +347,42 @@ empty (billed from `monthly_starts_month`), and rush is +25% rounded to whole un
     "included": [{"item":"3 month(s) Pro Care"}], "timeline_weeks": [4,5],
     "notes": "Prices exclude tax and payment-processor fees." }
 ```
+
+### 6.1b Import from the Grok Bot account (one-off backfill)
+
+Use this once, to bring in everything done **before** the CRM existed. Order matters:
+1. **Leads first** with `create_leads_bulk` (Hunter, or letty/top_g), giving each row a `source_key`
+   (your own id for it, e.g. `GROK-0042`) so later events can point at it.
+2. **Then history** with `import_history` (any agent).
+
+#### `import_history(p_events jsonb, p_source text = 'grok_bot', p_dry_run boolean = false)`
+Up to **200 events per call**. Run with `"p_dry_run": true` first. Each event is written to the activity
+log as imported history, at the time it really happened. It **never** changes a lead's stage and never
+creates drafts or approvals. Sending the same event twice is safe: the repeat comes back as
+`already_imported`. A bad event never stops the batch; it is reported on its row.
+
+| Field | Required | Meaning |
+|---|---|---|
+| `summary` | yes | One line: what happened |
+| `kind` | no (`note`) | `sent` · `reply` · `follow_up` · `call` · `meeting` · `note` · `research` · `other` |
+| `occurred_at` | no (now) | When it happened, ISO 8601 |
+| lead: `lead_code` · `source_key` · `business` · `lead_id` | no | Which lead (first one given is used). Leave all out for a general team note. A lead that is not found is an error |
+| `channel`, `recipient`, `subject`, `body`, `outcome`, `external_ref`, `thread_url` | no | Details. Use `external_ref` (message id) so repeats are recognised |
+| `agent` | no | Only letty/top_g: file the event under another agent (`hunter`, `jordan`, …) |
+
+```json
+{ "p_events": [
+  { "source_key": "GROK-0042", "kind": "sent", "channel": "email", "occurred_at": "2026-11-20T10:00:00Z",
+    "recipient": "mariela@cafealtura.mx", "subject": "Quick idea for Café Altura", "body": "Hi Mariela, …",
+    "summary": "First outreach email", "external_ref": "gmail:18c2f…" },
+  { "source_key": "GROK-0042", "kind": "reply", "occurred_at": "2026-11-21T09:12:00Z",
+    "summary": "Interested, asked for prices", "outcome": "interested" }
+] }
+→ { "dry_run": false, "total": 2, "imported": 2, "already_imported": 0, "errors": 0,
+    "results": [ { "row": 1, "status": "imported", "lead_id": "…" }, { "row": 2, "status": "imported", "lead_id": "…" } ] }
+```
+After the import, move each lead to its real stage with the normal functions (e.g. a lead that already
+replied: Jordan `screen_lead`, then follow the pipeline). Imported `sent` events do **not** count as CRM sends.
 
 ### 6.2 Hunter — leads
 
