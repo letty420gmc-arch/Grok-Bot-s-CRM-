@@ -126,3 +126,28 @@ begin
                    'import: keeps the real date');
 end $$;
 reset role;
+
+-- roster separation
+select tests.login('hunter');
+set role authenticated;
+select tests.eq((select count(*) from public.agents where team = 'gigs')::int, 0, 'agency agents do not see gig agents');
+reset role;
+select tests.login('gig_scout');
+set role authenticated;
+select tests.eq((select count(*) from public.agents where team = 'agency')::int, 0, 'gig agents do not see agency agents');
+select tests.eq((select count(*) from public.agents where team = 'owners')::int > 0, true, 'gig agents see the owners');
+reset role;
+select tests.login('letty');
+set role authenticated;
+select tests.eq((select count(distinct team) from public.agents)::int, 3, 'owners see every team');
+reset role;
+
+-- the coordinator names the team's existing agents on their logins
+select tests.login('gig_lead');
+select tests.eq(public.set_gig_agent_profile('gig_scout', 'Nova', 'Upwork hunter')->>'name', 'Nova', 'gig lead renames a slot');
+select tests.eq((select name from public.agents where code = 'gig_scout'), 'Nova', 'name stored');
+select tests.login('gig_scout');
+select tests.expect_error($$select public.set_gig_agent_profile('gig_scout', 'X')$$, '');
+select tests.login('gig_lead');
+select tests.expect_error($$select public.set_gig_agent_profile('hunter', 'X')$$, 'p_agent is');
+select public.set_gig_agent_profile('gig_scout', 'Scout', 'Gig finder');

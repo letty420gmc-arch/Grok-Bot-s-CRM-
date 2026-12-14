@@ -330,8 +330,11 @@ export function Shell({
         <main className="min-w-0 flex-1 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-10">{children}</main>
 
         {/* Mobile bottom nav */}
-        <nav aria-label="Main" className="glass fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
-          {[flat[0], flat[1], flat[2], flat[3], flat[5]].map((it) => {
+        <nav aria-label="Main" className={clsx("glass fixed inset-x-0 bottom-0 z-30 grid border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden",
+          workspace === "gigs" ? "grid-cols-3" : "grid-cols-5")}>
+          {(workspace === "gigs"
+            ? [...flat, { href: "/", label: "Agency", icon: <LayoutDashboard size={15} /> } as NavItem]
+            : [flat[0], flat[1], flat[2], flat[3], flat[5]]).map((it) => {
             const on = isActive(it.href);
             return (
               <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined}

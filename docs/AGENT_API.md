@@ -758,7 +758,7 @@ outreach, deals, projects): the API refuses those calls. Agency agents cannot se
 | Bidder (`gig_bidder`) | `gig-bidder@marvz.studio` | Writes the proposal, applies once Marvin approves |
 
 Sign-in, headers and errors work as in sections 1–2. Gig agents may call only the functions below plus
-`current_agent`, `post_message`, `read_messages`, `list_channels` and `sales_style_check`. Gigs are named by their code `GIG-12`, their
+`current_agent`, `post_message`, `read_messages`, `list_channels`, `sales_style_check` and `set_gig_agent_profile`. Gigs are named by their code `GIG-12`, their
 uuid, or their job link: every `p_gig` accepts any of the three.
 
 **Pipeline:** `found` → `qualified` → `proposal_ready` → **Marvin approves** → `approved` → `applied` →
@@ -807,6 +807,10 @@ Up to 200 events: `{ "gig": "GIG-3" | "<job link>", "kind": "message|reply|call|
 "summary": "…", "occurred_at": "…", "body": "…", "channel": "…", "outcome": "…", "external_ref": "…",
 "thread_url": "…", "agent": "gig_scout" }`. Repeats are skipped (`already_logged`). Only Gig Lead may set `agent`
 to log on behalf of another gig agent (used for imports).
+
+#### `set_gig_agent_profile(p_agent text, p_name text, p_title text?)` — Gig Lead
+Puts the real name and role of the team's existing agent on a login (`gig_lead`, `gig_scout`, `gig_qualifier`,
+`gig_bidder`). The login and code stay the same.
 
 #### `gig_metrics()` — any gig agent
 Counts by stage, awaiting approval, applied, won and amount won.

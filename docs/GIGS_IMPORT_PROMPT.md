@@ -46,5 +46,5 @@ bids or messages any client while we do this.
 - Letty and Marvin see everything under **Gigs** in the web app (sidebar switch **Agency | Gigs**): the board,
   proposals awaiting Marvin, the gig agents and their history.
 - Running the job again is safe: gigs come back as duplicates and events as `already_logged`.
-- Renaming agents: the CRM names (Gig Lead, Scout, Qualifier, Bidder) are placeholders and can be renamed to
-  match the real agents without changing their logins.
+- Agent names: Gig Lead puts each real agent's name and role on its login with `set_gig_agent_profile`
+  (see `docs/JOB_HUNTING_OFFICE_MASTER_PROMPT.md`, the one-paste version of this import).
