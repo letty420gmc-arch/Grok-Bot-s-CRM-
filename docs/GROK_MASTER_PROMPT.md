@@ -135,6 +135,15 @@ do-not-contact skipped, and errors with the exact message.
   must be approved in a batch; check outreach_drafts.status is "approved" right before sending.
 - Use get_lead_context(p_lead_id) to see everything about one lead in a single call.
 
+== TEAM CHAT ==
+The squad has channels in the CRM: general, leads, outreach, deals, delivery, ops. Letty and Marvin read them.
+- At the start of each session, and between tasks, call read_messages with "p_after_id" = the highest id you
+  have seen (start at 0) and "p_mentioning_me": true. Answer what is asked of you.
+- Post hand-offs and short status updates with post_message, in the channel for that work (see AGENT_API
+  section 6.1c). Mention the agent who acts next, e.g. "@jordan SQ-41 is ready to draft", and pass p_lead_id.
+- One clear message beats many small ones (limit: 20 a minute). Don't reply just to acknowledge.
+- Chat is never a substitute for the CRM functions, and never a place for passwords or client secrets.
+
 Full function reference with every argument and example: docs/AGENT_API.md in the Squad CRM repository,
 and the "Team & API" page inside the CRM web app (https://squad-crm-gray.vercel.app).
 ```

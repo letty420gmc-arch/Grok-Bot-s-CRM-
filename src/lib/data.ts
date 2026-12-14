@@ -2,7 +2,7 @@ import { cache } from "react";
 import demo from "./demo/data.json";
 import { demoAllowed, isLive, NOT_CONFIGURED } from "./supabase/env";
 import { supabaseServer } from "./supabase/server";
-import type { AgentCode, TableName, Tables } from "./types";
+import type { AgentCode, ChatChannel, ChatMessage, TableName, Tables } from "./types";
 
 // ---------------------------------------------------------------------------
 // Demo fixtures: exported from a seeded database (scripts/export-demo.sh) and
@@ -148,4 +148,31 @@ export function groupBy<T, K>(rows: T[], fn: (r: T) => K): Map<K, T[]> {
     else m.set(k, [r]);
   }
   return m;
+}
+
+/** Team chat: the channel list plus the latest messages of one channel, oldest first. */
+export const CHAT_LIMIT = 300;
+export async function getChat(channel: string): Promise<{ channels: (ChatChannel & { count: number; lastAt: string | null })[]; messages: ChatMessage[] }> {
+  if (!isLive) {
+    if (!demoAllowed()) throw new Error(NOT_CONFIGURED);
+    return { channels: [], messages: [] };
+  }
+  const sb = await supabaseServer();
+  const [ch, msgs, recent] = await Promise.all([
+    sb.from("chat_channels").select("code,name,description,sort").order("sort"),
+    sb.from("chat_messages").select("*").eq("channel_code", channel).order("id", { ascending: false }).limit(CHAT_LIMIT),
+    sb.from("chat_messages").select("channel_code,created_at").order("id", { ascending: false }).limit(PAGE),
+  ]);
+  const err = ch.error ?? msgs.error ?? recent.error;
+  if (err) throw new Error(`Loading team chat: ${err.message}`);
+  const stats = new Map<string, { count: number; lastAt: string | null }>();
+  for (const r of (recent.data ?? []) as { channel_code: string; created_at: string }[]) {
+    const s = stats.get(r.channel_code) ?? { count: 0, lastAt: r.created_at };
+    s.count += 1;
+    stats.set(r.channel_code, s);
+  }
+  return {
+    channels: ((ch.data ?? []) as ChatChannel[]).map((c) => ({ ...c, ...(stats.get(c.code) ?? { count: 0, lastAt: null }) })),
+    messages: ((msgs.data ?? []) as ChatMessage[]).reverse(),
+  };
 }

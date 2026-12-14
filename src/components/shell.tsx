@@ -4,7 +4,7 @@ import clsx from "clsx";
 import {
   Activity, AlertTriangle, ArrowRight, Ban, BookOpen, Bot, Calculator, CheckCheck, ChevronRight, CornerDownLeft,
   FolderKanban, HeartHandshake, Kanban, LayoutDashboard, LifeBuoy, LogOut, Menu, Package, Plus, Search, TrendingUp,
-  User, Users, X, Images,
+  User, Users, X, Images, MessagesSquare,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -80,6 +80,7 @@ export function Shell({
         { href: "/approvals", label: "Approvals", icon: <CheckCheck size={15} />, key: "a", badge: badges.approvals, badgeTone: "warn" },
         { href: "/escalations", label: "Escalations", icon: <AlertTriangle size={15} />, key: "e", badge: badges.escalations, badgeTone: badges.ownerEscalations ? "bad" : "warn" },
         { href: "/activity", label: "Activity log", icon: <Activity size={15} />, key: "l" },
+        { href: "/chat", label: "Team chat", icon: <MessagesSquare size={15} />, key: "h" },
       ],
     },
     {

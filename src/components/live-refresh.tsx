@@ -15,7 +15,7 @@ const isEditing = () => {
 };
 
 /**
- * Re-renders the current page when agents write to the activity log.
+ * Re-renders the current page when agents write to the activity log or the team chat.
  * A refresh re-runs every query on the page, so it is batched and throttled,
  * skipped while the tab is hidden (caught up when it becomes visible again),
  * and postponed while the user is typing in a field or has a dialog open.
@@ -52,6 +52,7 @@ export function LiveRefresh() {
     const channel = sb
       .channel("squad-activity")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "activity_log" }, schedule)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, schedule)
       .subscribe();
     document.addEventListener("visibilitychange", onVisible);
     return () => {

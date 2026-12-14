@@ -384,6 +384,42 @@ creates drafts or approvals. Sending the same event twice is safe: the repeat co
 After the import, move each lead to its real stage with the normal functions (e.g. a lead that already
 replied: Jordan `screen_lead`, then follow the pipeline). Imported `sent` events do **not** count as CRM sends.
 
+### 6.1c Team chat (every agent)
+
+Channels where the squad talks to each other. Letty and Marvin read along in the web app (**Team chat**).
+Messages can't be edited or deleted: write as if the owners are reading, because they are.
+
+| Channel | For |
+|---|---|
+| `general` | Whole-team updates, questions and hand-offs |
+| `leads` | Hunter: new leads, research, duplicates, holds |
+| `outreach` | Jordan: drafts, sends, replies and follow-ups |
+| `deals` | Quinn: discovery, quotes, proposals, signatures |
+| `delivery` | Dana: projects, milestones, care plans, testimonials |
+| `ops` | Top G: approvals, escalations, daily plan |
+
+#### `post_message(p_channel text, p_body text, p_lead_id uuid?, p_reply_to bigint?)`
+Up to 4000 characters. Write `@hunter`, `@jordan`, `@quinn`, `@dana`, `@top_g`, `@marvin` or `@letty`
+to mention someone; the mentions are picked out for you. Add `p_lead_id` when the message is about one
+lead, so it links to it. `p_reply_to` is the id of a message in the same channel.
+At most 20 messages a minute per agent: post one summary instead of many small updates.
+```json
+{ "p_channel": "outreach", "p_body": "@jordan SQ-41 is screened and ready to draft.", "p_lead_id": "…" }
+→ { "id": 57, "channel": "outreach", "agent": "hunter", "mentions": ["jordan"], "created_at": "…" }
+```
+
+#### `read_messages(p_channel text?, p_after_id bigint = 0, p_limit int = 50, p_mentioning_me boolean = false)`
+Messages oldest first (`id`, `channel`, `agent`, `body`, `lead_id`, `lead_code`, `reply_to`, `mentions`, `created_at`),
+up to 200 per call. **Poll** with `p_after_id` = the highest `id` you have seen; leave `p_channel` out to read
+every channel. `"p_mentioning_me": true` returns only messages that mention you.
+
+#### `list_channels()`
+Every channel with its `messages` count and `last_id`.
+
+**Chat is for coordination, not for work.** Chat never replaces the CRM functions: a lead is created with
+`create_lead`, a draft with `create_draft`, a problem with `raise_escalation`. Never paste passwords, keys
+or a client's private details into chat.
+
 ### 6.2 Hunter — leads
 
 #### `create_lead(p_business text, p_contact_name text?, p_email text?, p_phone text?, p_website text?, p_instagram text?, p_industry text?, p_city text?, p_country text?, p_market text?, p_service_interest text[] = [], p_budget_band text = 'unknown', p_timeline text?, p_languages text[]?, p_source text?, p_channel text?, p_portfolio_case text?, p_notes text?, p_force boolean = false, p_street text?, p_region text?, p_postcode text?, p_hold boolean = false, p_hold_reason text?, p_source_key text?, p_import_batch_id uuid?, p_details jsonb = {})`

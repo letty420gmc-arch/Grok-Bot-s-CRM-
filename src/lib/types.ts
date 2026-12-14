@@ -140,3 +140,9 @@ export interface Tables {
   lead_relations: LeadRelation[]; import_batches: ImportBatch[];
 }
 export type TableName = keyof Tables;
+
+export interface ChatChannel { code: string; name: string; description: string | null; sort: number }
+export interface ChatMessage {
+  id: number; channel_code: string; agent_code: AgentCode; body: string; lead_id: string | null;
+  reply_to: number | null; mentions: AgentCode[]; created_at: string;
+}
