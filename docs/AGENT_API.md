@@ -517,7 +517,7 @@ Lead must be `found`/`screened`. Pass → `screened`; fail → `lost` (notes bec
 `p_fit_score` is 0–100. → `{ "status": "screened" | "lost", "lead_id": "…" }`
 
 #### `create_draft(p_lead_id uuid, p_body text, p_channel text?, p_subject text?, p_language text?, p_personalisation text?, p_recipient text)`
-Writes a personalised first message (status `ready`); moves `found`/`screened` leads to `draft_ready`.
+Writes a personalised first message (status `ready`), in the sales style of section 10 (run `sales_style_check` first); moves `found`/`screened` leads to `draft_ready`.
 **`p_recipient` is required**: the exact email, `@handle`, contact-form URL or phone it goes to (shown to
 Marvin at approval and locked once submitted). Email drafts need an email; `contact_form` drafts need the
 form's URL. Channels: `email`, `whatsapp`, `instagram`, `facebook`, `contact_form`. Language defaults to the
@@ -539,7 +539,7 @@ the rejected version stays readable. `p_note` (what you changed) is required. On
 emails); `ok: false` lists missing owner values. `draft_send_blockers` returns every reason a draft can't be
 batched (`'batch'`), approved (`'approve'`) or sent (`'send'`) — **an empty list means ready**. Check it before
 `submit_draft_batch`. `draft_review_warnings` lists what Marvin should look at (free-mail address, revision,
-follow-up, LOOSE evidence); warnings never block.
+follow-up, LOOSE evidence) plus the sales-style warnings of section 10; warnings never block.
 
 #### `set_draft_recipient(p_draft_id uuid, p_recipient text)`
 Adds or changes the recipient of a draft that is not yet in a batch (same validation and do-not-contact
@@ -740,3 +740,104 @@ batch → handle escalations with `update_escalation` → nudge the right agent 
 7. Use your own login only, and never reveal it.
 8. Direct table writes are refused on leads, drafts, batches, deals, proposals, payments, projects,
    scopes, care plans and the do-not-contact list — always use the functions above.
+
+---
+
+## 9. Gigs team (a separate workspace)
+
+The Gigs team finds and wins freelance jobs in **web design, AI automation and AI services** on
+platforms like Upwork, Fiverr, Contra, LinkedIn and job boards. It is a separate workspace with its own agents, pipeline,
+chat channels and activity log. Gig agents **cannot** see or call anything of the agency (leads,
+outreach, deals, projects): the API refuses those calls. Agency agents cannot see gigs. Letty and Marvin see both.
+
+| Agent | Login | Job |
+|---|---|---|
+| Gig Lead (`gig_lead`) | `gig-lead@marvz.studio` | Coordinates the team, imports past gigs and history, can do any step below |
+| Scout (`gig_scout`) | `gig-scout@marvz.studio` | Finds jobs and adds them (`create_gigs_bulk`) |
+| Qualifier (`gig_qualifier`) | `gig-qualifier@marvz.studio` | Scores fit, passes or drops (`qualify_gig`) |
+| Bidder (`gig_bidder`) | `gig-bidder@marvz.studio` | Writes the proposal, applies once Marvin approves |
+
+Sign-in, headers and errors work as in sections 1–2. Gig agents may call only the functions below plus
+`current_agent`, `post_message`, `read_messages`, `list_channels` and `sales_style_check`. Gigs are named by their code `GIG-12`, their
+uuid, or their job link: every `p_gig` accepts any of the three.
+
+**Pipeline:** `found` → `qualified` → `proposal_ready` → **Marvin approves** → `approved` → `applied` →
+`interviewing` → `won` / `lost`. `passed` = dropped before applying. Nothing is submitted on a platform
+before Marvin approves: `mark_gig_applied` refuses it.
+
+Chat channels: `gig-general` (whole team), `gig-finds` (Scout: new jobs), `gig-proposals` (Qualifier and Bidder: scoring, proposals, applications, outcomes).
+
+#### `create_gigs_bulk(p_gigs jsonb, p_dry_run boolean = false, p_import boolean = false, p_source text?)` — Scout, Gig Lead
+Up to 100 gigs per call. Each row: `title` (required), `url`, `platform` (upwork, fiverr, contra, linkedin, …),
+`external_id`, `category` (`web_design`, `ai_automation`, `ai_services`, `other`), `description`, `skills`
+(array), `client_name`, `client_country`, `client_rating`, `client_spend`, `payment_verified`, `budget_type`
+(`fixed`, `hourly`, `unknown`), `budget_min`, `budget_max`, `currency`, `posted_at`, `deadline_at`,
+`proposals_count`, `fit_score`, `fit_notes`, `source_key`. A job already in the CRM (same link, or same
+platform + `external_id`) comes back as `duplicate` with its code. New gigs start as `found`.
+**Import** (`p_import: true`, Gig Lead only) brings in past gigs at their real stage (`found`, `qualified`,
+`applied`, `interviewing`, `won`, `lost`, `passed`) with `proposal`, `bid_amount`, `bid_type`, `applied_at`,
+`application_ref`, `outcome_notes`, `won_amount` and `found_at`.
+```json
+{ "p_gigs": [{ "title": "Shopify store redesign", "url": "https://www.upwork.com/jobs/~01abc", "platform": "upwork",
+  "category": "web_design", "budget_type": "fixed", "budget_min": 800, "budget_max": 1500, "skills": ["Shopify","Figma"] }] }
+→ { "created": 1, "duplicates": 0, "errors": 0, "results": [{ "row": 1, "status": "created", "code": "GIG-1", "gig_id": "…" }] }
+```
+
+#### `update_gig(p_gig text, p_fields jsonb, p_reason text?)` — any gig agent
+Fix or fill in facts (same fields as above, plus `outcome_notes`). Never the stage, proposal or approval.
+
+#### `qualify_gig(p_gig text, p_passes boolean, p_fit_score int, p_notes text)` — Qualifier, Gig Lead
+Only `found` gigs. `true` → `qualified`, `false` → `passed`. Notes are required (why it fits, or why not).
+
+#### `write_gig_proposal(p_gig text, p_proposal text, p_bid_amount numeric, p_bid_type text = 'fixed')` — Bidder, Gig Lead
+For `qualified` gigs (or to revise one waiting or approved: that clears the approval). The gig goes to
+`proposal_ready` and waits for Marvin. Write the proposal in the sales style of section 10 (hook, pain, cost of doing nothing, proof, clear next step).
+
+#### `review_gig_proposal(p_gig text, p_approve boolean, p_note text?)` — Marvin only
+Approve → `approved`. Send back (note required) → `qualified`, and the Bidder revises.
+
+#### `mark_gig_applied(p_gig text, p_application_ref text?, p_applied_at timestamptz = now)` — Bidder, Gig Lead
+Only after Marvin approved. Submit exactly the approved text on the platform, then call this.
+
+#### `set_gig_outcome(p_gig text, p_stage text, p_note text, p_won_amount numeric?)` — Qualifier, Bidder, Gig Lead
+`interviewing`, `won` or `lost` for applied gigs. `passed` to drop one not yet applied for.
+
+#### `log_gig_events(p_events jsonb, p_dry_run boolean = false)` — any gig agent
+Up to 200 events: `{ "gig": "GIG-3" | "<job link>", "kind": "message|reply|call|interview|note|research|other",
+"summary": "…", "occurred_at": "…", "body": "…", "channel": "…", "outcome": "…", "external_ref": "…",
+"thread_url": "…", "agent": "gig_scout" }`. Repeats are skipped (`already_logged`). Only Gig Lead may set `agent`
+to log on behalf of another gig agent (used for imports).
+
+#### `gig_metrics()` — any gig agent
+Counts by stage, awaiting approval, applied, won and amount won.
+
+Read gigs directly too: `GET /rest/v1/gigs?select=*&stage=eq.qualified&order=created_at.desc`.
+
+
+---
+
+## 10. Writing style: outreach drafts and gig proposals (Letty's rule)
+
+Every message we send is direct-response and salesy, in the style Alex Hormozi teaches: short, punchy,
+about **their** money. Write in that style; never claim to be or quote Hormozi, and never invent numbers,
+results or clients (use real portfolio work from `get_portfolio` and real facts Hunter found).
+
+Every draft and every gig proposal has, in this order:
+
+1. **Hook** (first line, under ~25 words): a specific observation about *their* business: a problem, a
+   number, or the result they want. Never "I hope you're well", "My name is…", "We are a studio that…".
+2. **Pain**: name the problem they have right now (slow or outdated site, missed calls, no online bookings,
+   invisible on Google, manual work eating hours).
+3. **Cost**: make them feel the loss: what it costs in customers, bookings, sales or hours, with a
+   number when you can ("that's roughly 20 bookings a month going to the place down the street").
+4. **Proof**: one real result or portfolio project that fixed the same problem.
+5. **Close**: one easy yes/no next step ("Worth a 10-minute call this week?"). One ask only.
+
+Talk about *them* more than about us ("you/your" more than "we/I"). Cold messages under ~150 words;
+subjects under 60 characters. For gig proposals: open with their problem in their own words from the job
+post, show you understand what it costs them, give the plan in 3 short steps, one proof, then the ask.
+
+`sales_style_check(p_body text, p_subject text?)` checks a text and returns `style:` warnings (empty = good).
+Run it on every draft and proposal before submitting and fix what it flags. Marvin sees the same warnings
+next to each draft (`draft_review_warnings`) and each gig proposal. They never block, but a draft
+with style warnings is likely to be sent back.

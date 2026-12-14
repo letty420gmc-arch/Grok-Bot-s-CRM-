@@ -3,7 +3,8 @@ export type Stage =
   | "discovery" | "proposal" | "signed" | "in_delivery" | "delivered" | "care_plan"
   | "lost" | "do_not_contact";
 
-export type AgentCode = "letty" | "marvin" | "top_g" | "hunter" | "jordan" | "quinn" | "dana";
+export type AgentCode = "letty" | "marvin" | "top_g" | "hunter" | "jordan" | "quinn" | "dana"
+  | "gig_lead" | "gig_scout" | "gig_qualifier" | "gig_bidder";
 /** Admins: full access (mirrors public.is_admin()). */
 /** Marvin is the only admin and sole approver (migration 20261212000014). */
 export const ADMINS: readonly string[] = ["marvin"];
@@ -12,6 +13,8 @@ export type Channel = "whatsapp" | "email" | "instagram" | "facebook" | "contact
 export interface Agent {
   code: AgentCode; name: string; kind: "human" | "ai"; title: string;
   description: string | null; color: string; active: boolean;
+  /** owners (Letty, Marvin) · agency (the original squad) · gigs (the gigs team) */
+  team?: "owners" | "agency" | "gigs";
 }
 export interface Market { code: string; name: string; currency: string; symbol: string; factor: number; sort: number }
 export interface Package {
@@ -119,7 +122,7 @@ export interface Escalation {
   status: "open" | "in_review" | "with_marvin" | "resolved" | "dismissed"; assigned_to: AgentCode;
   top_g_notes: string | null; resolution_notes: string | null; resolved_by: AgentCode | null; resolved_at: string | null; created_at: string;
 }
-export interface Activity { id: number; agent_code: AgentCode | null; action: string; entity_type: string | null; entity_id: string | null; lead_id: string | null; summary: string; payload: Record<string, unknown>; created_at: string }
+export interface Activity { id: number; team?: "agency" | "gigs"; agent_code: AgentCode | null; action: string; entity_type: string | null; entity_id: string | null; lead_id: string | null; summary: string; payload: Record<string, unknown>; created_at: string }
 export interface Lesson { id: string; title: string; body: string; category: string; industry: string | null; audience: string[]; created_by: AgentCode | null; created_at: string }
 export interface Testimonial { id: string; project_id: string | null; company_id: string | null; status: string; quote: string | null; author_name: string | null; author_role: string | null; rating: number | null; permission_to_publish: boolean; requested_at: string | null; received_at: string | null; created_at: string }
 export interface Referral { id: string; from_company_id: string | null; from_project_id: string | null; referred_name: string | null; referred_contact: string | null; status: string; lead_id: string | null; notes: string | null; created_at: string }
@@ -145,4 +148,18 @@ export interface ChatChannel { code: string; name: string; description: string |
 export interface ChatMessage {
   id: number; channel_code: string; agent_code: AgentCode; body: string; lead_id: string | null;
   reply_to: number | null; mentions: AgentCode[]; created_at: string;
+}
+
+export type GigStage = "found" | "qualified" | "proposal_ready" | "approved" | "applied" | "interviewing" | "won" | "lost" | "passed";
+export interface Gig {
+  id: string; ref: number; title: string; platform: string; url: string | null; external_id: string | null;
+  category: "web_design" | "ai_automation" | "ai_services" | "other"; description: string | null; skills: string[];
+  client_name: string | null; client_country: string | null; client_rating: number | null; client_spend: number | null;
+  payment_verified: boolean | null; budget_type: "fixed" | "hourly" | "unknown"; budget_min: number | null; budget_max: number | null;
+  currency: string; posted_at: string | null; deadline_at: string | null; proposals_count: number | null;
+  fit_score: number | null; fit_notes: string | null; stage: GigStage; stage_changed_at: string;
+  proposal: string | null; bid_amount: number | null; bid_type: "fixed" | "hourly" | null; review_note: string | null;
+  approved_by: string | null; approved_at: string | null; applied_at: string | null; application_ref: string | null;
+  outcome_notes: string | null; won_amount: number | null; source_key: string | null; imported: boolean;
+  created_by: string | null; created_at: string; updated_at: string;
 }

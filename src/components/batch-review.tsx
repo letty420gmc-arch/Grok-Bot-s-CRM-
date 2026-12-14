@@ -6,8 +6,9 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { recordApproval } from "@/app/actions";
 import { Chip } from "./ui";
+import { StyleWarnings } from "./style-warnings";
 
-type D = { id: string; leadId: string; business: string; code: string; channel: string; language: string; subject: string | null; body: string; personalisation: string | null; recipient: string | null; recipientKind: string | null };
+type D = { id: string; leadId: string; business: string; code: string; channel: string; language: string; subject: string | null; body: string; personalisation: string | null; recipient: string | null; recipientKind: string | null; warnings?: string[] };
 
 export function BatchReview({ batchId, drafts, canDecide }: { batchId: string; drafts: D[]; canDecide: boolean }) {
   // Nothing is pre-selected: Marvin decides each draft explicitly before the batch can be saved.
@@ -46,6 +47,7 @@ export function BatchReview({ batchId, drafts, canDecide }: { batchId: string; d
             {d.subject && <div className="mt-1.5 text-ink-2">{d.subject}</div>}
             <p className="mt-1 whitespace-pre-wrap text-ink">{d.body}</p>
             {d.personalisation && <p className="mt-1 text-[12px] text-ink-3">Why it fits: {d.personalisation}</p>}
+            <StyleWarnings items={d.warnings} />
           </li>
         ))}
       </ul>

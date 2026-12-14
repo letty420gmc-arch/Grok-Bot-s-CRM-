@@ -4,7 +4,7 @@ import clsx from "clsx";
 import {
   Activity, AlertTriangle, ArrowRight, Ban, BookOpen, Bot, Calculator, CheckCheck, ChevronRight, CornerDownLeft,
   FolderKanban, HeartHandshake, Kanban, LayoutDashboard, LifeBuoy, LogOut, Menu, Package, Plus, Search, TrendingUp,
-  User, Users, X, Images, MessagesSquare,
+  User, Users, X, Images, MessagesSquare, Briefcase,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -50,7 +50,7 @@ export function BrandMark({ size = 28 }: { size?: number }) {
 }
 
 export function Shell({
-  children, badges, leads, me, demo, squad,
+  children, badges, leads, me, demo, squad: agencySquad, gigSquad = [],
 }: {
   children: ReactNode;
   badges: { approvals: number; escalations: number; ownerEscalations: number; slipping: number };
@@ -58,8 +58,11 @@ export function Shell({
   me: { name: string; code: string; color: string };
   demo: boolean;
   squad: SquadMember[];
+  gigSquad?: SquadMember[];
 }) {
   const pathname = usePathname();
+  const workspace: "agency" | "gigs" = pathname.startsWith("/gigs") ? "gigs" : "agency";
+  const squad = workspace === "gigs" ? gigSquad : agencySquad;
   const router = useRouter();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -72,7 +75,15 @@ export function Shell({
     return () => clearInterval(id);
   }, []);
 
-  const sections: { title?: string; items: NavItem[] }[] = useMemo(() => [
+  const sections: { title?: string; items: NavItem[] }[] = useMemo(() => workspace === "gigs" ? [
+    {
+      title: "Gigs team",
+      items: [
+        { href: "/gigs", label: "Gig pipeline", icon: <Briefcase size={15} />, key: "g" },
+        { href: "/gigs/chat", label: "Gig chat", icon: <MessagesSquare size={15} />, key: "h" },
+      ],
+    },
+  ] : [
     {
       items: [
         { href: "/", label: "Overview", icon: <LayoutDashboard size={15} />, key: "o" },
@@ -103,7 +114,7 @@ export function Shell({
         { href: "/team", label: "Team & API", icon: <Users size={15} />, key: "m" },
       ],
     },
-  ], [badges]);
+  ], [badges, workspace]);
 
   const flat = sections.flatMap((s) => s.items);
   const onlineCount = now ? squad.filter((a) => a.lastAt && now - new Date(a.lastAt).getTime() < LIVE_MS).length : 0;
@@ -135,7 +146,7 @@ export function Shell({
 
   useEffect(() => setDrawer(false), [pathname]);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => (href === "/" || href === "/gigs" ? pathname === href : pathname.startsWith(href));
   const current = flat.find((i) => isActive(i.href))
     ?? (pathname.startsWith("/leads") ? flat.find((i) => i.href === "/pipeline") : undefined);
   const crumb = pathname.startsWith("/leads/new") ? "New lead" : pathname.startsWith("/leads/") ? "Lead"
@@ -143,6 +154,15 @@ export function Shell({
 
   const nav = (
     <nav className="flex flex-col gap-5 px-2.5 py-2">
+      {gigSquad.length > 0 && (
+        <div role="tablist" aria-label="Workspace" className="grid grid-cols-2 gap-1 rounded-[9px] border border-line bg-panel-2 p-1">
+          {([["agency", "Agency", "/"], ["gigs", "Gigs", "/gigs"]] as const).map(([k, label, href]) => (
+            <Link key={k} href={href} role="tab" aria-selected={workspace === k}
+              className={clsx("rounded-[6px] px-2 py-1 text-center text-[12px] font-medium transition-colors",
+                workspace === k ? "bg-panel-3 text-ink" : "text-ink-3 hover:text-ink-2")}>{label}</Link>
+          ))}
+        </div>
+      )}
       {sections.map((s, i) => (
         <div key={i}>
           {s.title && <div className="eyebrow px-2 pb-1.5">{s.title}</div>}
@@ -183,7 +203,7 @@ export function Shell({
             const live = !!(now && a.lastAt && now - new Date(a.lastAt).getTime() < LIVE_MS);
             return (
               <li key={a.code}>
-                <Link href={`/activity?agent=${a.code}`} title={a.lastSummary ?? `${a.name} has no activity yet`}
+                <Link href={workspace === "gigs" ? `/gigs?agent=${a.code}` : `/activity?agent=${a.code}`} title={a.lastSummary ?? `${a.name} has no activity yet`}
                   className="group flex h-9 items-center gap-2.5 rounded-[7px] px-2 hover:bg-panel-2">
                   <AgentAvatar agent={a} size={20} live={live} />
                   <span className="min-w-0 flex-1 leading-tight">
@@ -278,7 +298,7 @@ export function Shell({
           <div className="flex-1" />
           <Link href="/team" className="flex h-7 items-center gap-2 rounded-full border border-line bg-panel-2/60 px-2.5 text-[12px] text-ink-2 hover:border-line-2 hover:text-ink">
             <Bot size={13} className="text-accent-2" />
-            <span className="hidden lg:inline">Grok squad</span>
+            <span className="hidden lg:inline">{workspace === "gigs" ? "Gigs team" : "Grok squad"}</span>
             <span className="flex -space-x-1">
               {squad.slice(0, 5).map((a) => <span key={a.code} className="size-2 rounded-full ring-2 ring-bg" style={{ background: a.color }} />)}
             </span>

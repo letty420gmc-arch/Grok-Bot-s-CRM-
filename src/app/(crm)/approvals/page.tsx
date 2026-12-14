@@ -2,7 +2,7 @@ import { CheckCheck } from "lucide-react";
 import Link from "next/link";
 import { BatchReview } from "@/components/batch-review";
 import { AgentAvatar, Chip, Empty, PageHeader, StatusChip } from "@/components/ui";
-import { getMe, getTables } from "@/lib/data";
+import { getDraftWarnings, getMe, getTables } from "@/lib/data";
 import { dateTime, relTime } from "@/lib/format";
 import { ADMINS, type AgentCode } from "@/lib/types";
 
@@ -19,12 +19,14 @@ export default async function ApprovalsPage() {
   const batches = [...t.approval_batches].sort((a, b) =>
     (a.status === "pending" ? 0 : 1) - (b.status === "pending" ? 0 : 1) || b.submitted_at.localeCompare(a.submitted_at));
   const unbatched = t.outreach_drafts.filter((d) => d.status === "ready" || d.status === "draft");
+  const pendingIds = new Set(t.approval_batches.filter((b) => b.status === "pending").map((b) => b.id));
+  const warnings = await getDraftWarnings(t.outreach_drafts.filter((d) => d.batch_id && pendingIds.has(d.batch_id)).map((d) => d.id));
   const toD = (d: (typeof t.outreach_drafts)[number]) => {
     const l = lead.get(d.lead_id);
     return {
       id: d.id, leadId: d.lead_id, business: company.get(l?.company_id ?? "")?.name ?? "—", code: `SQ-${l?.ref}`,
       channel: d.channel, language: d.language, subject: d.subject, body: d.body, personalisation: d.personalisation,
-      recipient: d.recipient ?? null, recipientKind: d.recipient_kind ?? null,
+      recipient: d.recipient ?? null, recipientKind: d.recipient_kind ?? null, warnings: warnings[d.id],
     };
   };
 

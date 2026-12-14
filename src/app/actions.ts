@@ -132,3 +132,8 @@ export async function updateCompanyDetails(companyId: string, fields: Record<str
   const clean = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null && v !== ""));
   return rpc("update_company_details", { p_company_id: companyId, p_fields: clean, p_reason: reason || null });
 }
+
+/** Marvin approves a gig proposal, or sends it back to the Bidder with what to change. */
+export async function reviewGigProposal(gigId: string, approve: boolean, note: string) {
+  return rpc("review_gig_proposal", { p_gig: gigId, p_approve: approve, p_note: note || null });
+}

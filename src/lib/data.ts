@@ -2,7 +2,7 @@ import { cache } from "react";
 import demo from "./demo/data.json";
 import { demoAllowed, isLive, NOT_CONFIGURED } from "./supabase/env";
 import { supabaseServer } from "./supabase/server";
-import type { AgentCode, ChatChannel, ChatMessage, TableName, Tables } from "./types";
+import type { Activity, Agent, AgentCode, ChatChannel, ChatMessage, Gig, TableName, Tables } from "./types";
 
 // ---------------------------------------------------------------------------
 // Demo fixtures: exported from a seeded database (scripts/export-demo.sh) and
@@ -59,6 +59,8 @@ async function fetchAll(table: TableName, max = SAFETY_CAP): Promise<unknown[]> 
   const rows: unknown[] = [];
   for (let from = 0; from < max; from += PAGE) {
     let q = sb.from(table).select("*");
+    // Owners can read both workspaces; the agency pages show only the agency's history.
+    if (table === "activity_log") q = q.eq("team", "agency");
     if (ORDER[table]) q = q.order(ORDER[table]!, { ascending: false });
     for (const k of KEY[table] ?? ["id"]) q = q.order(k, { ascending: true });
     const { data, error } = await q.range(from, Math.min(from + PAGE, max) - 1);
@@ -80,7 +82,8 @@ export async function getTables<K extends TableName>(...names: K[]): Promise<Pic
     const all = demoTables();
     const out = {} as Pick<Tables, K>;
     for (const n of names) {
-      const rows = [...((all[n] as unknown[] | undefined) ?? [])] as Tables[K];
+      let rows = [...((all[n] as unknown[] | undefined) ?? [])] as Tables[K];
+      if (n === "activity_log") rows = (rows as Tables["activity_log"]).filter((a) => (a.team ?? "agency") === "agency") as Tables[K];
       if (ORDER[n]) (rows as { created_at: string }[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
       out[n] = rows;
     }
@@ -152,14 +155,14 @@ export function groupBy<T, K>(rows: T[], fn: (r: T) => K): Map<K, T[]> {
 
 /** Team chat: the channel list plus the latest messages of one channel, oldest first. */
 export const CHAT_LIMIT = 300;
-export async function getChat(channel: string): Promise<{ channels: (ChatChannel & { count: number; lastAt: string | null })[]; messages: ChatMessage[] }> {
+export async function getChat(channel: string, team: "agency" | "gigs" = "agency"): Promise<{ channels: (ChatChannel & { count: number; lastAt: string | null })[]; messages: ChatMessage[] }> {
   if (!isLive) {
     if (!demoAllowed()) throw new Error(NOT_CONFIGURED);
     return { channels: [], messages: [] };
   }
   const sb = await supabaseServer();
   const [ch, msgs, recent] = await Promise.all([
-    sb.from("chat_channels").select("code,name,description,sort").order("sort"),
+    sb.from("chat_channels").select("code,name,description,sort").eq("team", team).order("sort"),
     sb.from("chat_messages").select("*").eq("channel_code", channel).order("id", { ascending: false }).limit(CHAT_LIMIT),
     sb.from("chat_messages").select("channel_code,created_at").order("id", { ascending: false }).limit(PAGE),
   ]);
@@ -175,4 +178,58 @@ export async function getChat(channel: string): Promise<{ channels: (ChatChannel
     channels: ((ch.data ?? []) as ChatChannel[]).map((c) => ({ ...c, ...(stats.get(c.code) ?? { count: 0, lastAt: null }) })),
     messages: ((msgs.data ?? []) as ChatMessage[]).reverse(),
   };
+}
+
+/** The gigs workspace: every gig, the gigs team, and its recent history. */
+export async function getGigs(): Promise<{ gigs: Gig[]; agents: Agent[]; activity: Activity[] }> {
+  if (!isLive) {
+    if (!demoAllowed()) throw new Error(NOT_CONFIGURED);
+    return { gigs: [], agents: [], activity: [] };
+  }
+  const sb = await supabaseServer();
+  const gigs: Gig[] = [];
+  for (let from = 0; from < SAFETY_CAP; from += PAGE) {
+    const { data, error } = await sb.from("gigs").select("*").order("created_at", { ascending: false }).order("id").range(from, from + PAGE - 1);
+    if (error) throw new Error(`Loading gigs: ${error.message}`);
+    gigs.push(...((data ?? []) as Gig[]));
+    if (!data || data.length < PAGE) break;
+  }
+  const [a, act] = await Promise.all([
+    sb.from("agents").select("*").order("code"),
+    sb.from("activity_log").select("*").eq("team", "gigs").order("created_at", { ascending: false }).limit(300),
+  ]);
+  const err = a.error ?? act.error;
+  if (err) throw new Error(`Loading the gigs team: ${err.message}`);
+  return { gigs, agents: (a.data ?? []) as Agent[], activity: (act.data ?? []) as Activity[] };
+}
+
+/** Latest gig-team activity, for the sidebar roster in the Gigs workspace (empty for anyone RLS hides it from). */
+export async function getGigRecentActivity(limit = 100): Promise<Activity[]> {
+  if (!isLive) return [];
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("activity_log").select("*").eq("team", "gigs").order("created_at", { ascending: false }).limit(limit);
+  if (error) return [];
+  return (data ?? []) as Activity[];
+}
+
+/** Marvin's review warnings per draft (free-mail, revisions, weak evidence, sales style). */
+export async function getDraftWarnings(ids: string[]): Promise<Record<string, string[]>> {
+  if (!isLive || !ids.length) return {};
+  const sb = await supabaseServer();
+  const rows = await Promise.all(ids.slice(0, 100).map(async (id) => {
+    const { data } = await sb.rpc("draft_review_warnings", { p_draft_id: id });
+    return [id, (data ?? []) as string[]] as const;
+  }));
+  return Object.fromEntries(rows);
+}
+
+/** Sales-style warnings for any text (gig proposals). */
+export async function getStyleWarnings(texts: Record<string, string | null>): Promise<Record<string, string[]>> {
+  if (!isLive) return {};
+  const sb = await supabaseServer();
+  const rows = await Promise.all(Object.entries(texts).slice(0, 100).map(async ([k, body]) => {
+    const { data } = await sb.rpc("sales_style_check", { p_body: body ?? "" });
+    return [k, (data ?? []) as string[]] as const;
+  }));
+  return Object.fromEntries(rows);
 }
