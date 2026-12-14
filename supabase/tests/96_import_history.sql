@@ -45,3 +45,21 @@ begin
   perform tests.eq(v_stage, 'found', 'history: stage never moves');
 end $$;
 reset role;
+
+select tests.login('top_g');
+set role authenticated;
+do $$
+declare r jsonb;
+begin
+  r := public.import_history('[{"source_key": "GROK-1", "kind": "call", "summary": "Intro call", "occurred_at": "2026-11-22T15:00:00Z", "agent": "quinn"}]');
+  perform tests.eq((r->>'imported')::int, 1, 'history: top_g can import');
+  perform tests.eq((select agent_code from public.activity_log where action = 'import_call'), 'quinn',
+                   'history: top_g files the event under the agent who did it');
+  perform tests.expect_error($q$select public.create_leads_bulk('[{"business": "X"}]'::jsonb)$q$, 'not allowed');
+end $$;
+reset role;
+
+select tests.login('letty');
+set role authenticated;
+select tests.expect_error($q$select public.import_history('[]'::jsonb)$q$, 'not allowed');
+reset role;

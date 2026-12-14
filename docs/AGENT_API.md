@@ -351,9 +351,9 @@ empty (billed from `monthly_starts_month`), and rush is +25% rounded to whole un
 ### 6.1b Import from the Grok Bot account (one-off backfill)
 
 Use this once, to bring in everything done **before** the CRM existed. Order matters:
-1. **Leads first** with `create_leads_bulk` (Hunter, or letty/top_g), giving each row a `source_key`
+1. **Leads first** with `create_leads_bulk` (Hunter's login; nobody else may create leads except Marvin), giving each row a `source_key`
    (your own id for it, e.g. `GROK-0042`) so later events can point at it.
-2. **Then history** with `import_history` (any agent).
+2. **Then history** with `import_history` (Hunter, Jordan, Quinn, Dana or Top G).
 
 #### `import_history(p_events jsonb, p_source text = 'grok_bot', p_dry_run boolean = false)`
 Up to **200 events per call**. Run with `"p_dry_run": true` first. Each event is written to the activity
@@ -368,7 +368,7 @@ creates drafts or approvals. Sending the same event twice is safe: the repeat co
 | `occurred_at` | no (now) | When it happened, ISO 8601 |
 | lead: `lead_code` · `source_key` · `business` · `lead_id` | no | Which lead (first one given is used). Leave all out for a general team note. A lead that is not found is an error |
 | `channel`, `recipient`, `subject`, `body`, `outcome`, `external_ref`, `thread_url` | no | Details. Use `external_ref` (message id) so repeats are recognised |
-| `agent` | no | Only letty/top_g: file the event under another agent (`hunter`, `jordan`, …) |
+| `agent` | no | Only top_g (or marvin): file the event under the agent who did it (`hunter`, `jordan`, …) |
 
 ```json
 { "p_events": [
