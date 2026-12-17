@@ -103,6 +103,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon / publishable key>
 
 The service role key is **never** needed by the web app.
 
+Optional: `NEXT_PUBLIC_WORLD_URL` is where the **3D World** links point (Squad World, the live 3D view of both teams; default `https://squad-world.vercel.app`). The sidebar, the top bar and the Overview, Activity and Gigs pages open the matching office (`?office=agency|gigs`), agent (`&agent=`) or its CRM view (`&view=stats`).
+
 ---
 
 ## Connecting the Grokbot agents

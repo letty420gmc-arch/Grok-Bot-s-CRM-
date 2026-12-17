@@ -3,6 +3,8 @@ import { Activity } from "lucide-react";
 import Link from "next/link";
 import { ActivityFeed } from "@/components/activity-feed";
 import { AgentAvatar, PageHeader } from "@/components/ui";
+import { worldLink } from "@/lib/supabase/env";
+import { Box } from "lucide-react";
 import { getTables } from "@/lib/data";
 
 export const metadata = { title: "Activity log" };
@@ -18,7 +20,9 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   return (
     <div>
       <PageHeader title="Activity log" icon={<Activity size={18} className="text-ink-3" />}
-        subtitle={`${rows.length} events · append-only — every agent call writes here and cannot be edited`} />
+        subtitle={`${rows.length} events · append-only — every agent call writes here and cannot be edited`}
+        actions={<a href={worldLink("agency", sp.agent)} target="_blank" rel="noopener" className="btn-ghost h-8" data-testid="world-link-page">
+          <Box size={14} /> {sp.agent ? `Watch ${t.agents.find((a) => a.code === sp.agent)?.name ?? sp.agent} in 3D` : "Watch the squad in 3D"}</a>} />
       <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-4 py-2.5 md:px-8">
         <Link href={href({ agent: undefined })} className={clsx("btn-ghost h-7", !sp.agent && "bg-panel-3 text-ink")}>Everyone</Link>
         {t.agents.map((a) => (

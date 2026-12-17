@@ -4,13 +4,14 @@ import clsx from "clsx";
 import {
   Activity, AlertTriangle, ArrowRight, Ban, BookOpen, Bot, Calculator, CheckCheck, ChevronRight, CornerDownLeft,
   FolderKanban, HeartHandshake, Kanban, LayoutDashboard, LifeBuoy, LogOut, Menu, Package, Plus, Search, TrendingUp,
-  User, Users, X, Images, MessagesSquare, Briefcase,
+  User, Users, X, Images, MessagesSquare, Briefcase, Box,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { InstallApp, ThemeSwitch } from "./app-chrome";
 import { AgentAvatar } from "./ui";
+import { worldLink } from "@/lib/supabase/env";
 
 type NavItem = { href: string; label: string; icon: ReactNode; key?: string; badge?: number; badgeTone?: "warn" | "bad" };
 export type LeadIndex = { id: string; code: string; name: string; stage: string; city: string | null };
@@ -190,6 +191,11 @@ export function Shell({
         </div>
       ))}
 
+      <a href={worldLink(workspace)} target="_blank" rel="noopener" data-testid="world-link-nav"
+        className="flex h-8 items-center gap-2.5 rounded-[7px] px-2 text-[13px] text-ink-2 hover:bg-panel-2 hover:text-ink">
+        <Box size={15} className="text-accent-2" /><span className="flex-1">3D World</span><ArrowRight size={13} className="text-ink-3" />
+      </a>
+
       {/* Agent roster */}
       <div>
         <div className="flex items-center justify-between px-2 pb-1.5">
@@ -304,6 +310,10 @@ export function Shell({
             </span>
             <span className={clsx("tabular-nums", onlineCount ? "text-emerald-300" : "text-ink-3")}>{onlineCount} live</span>
           </Link>
+          <a href={worldLink(workspace)} target="_blank" rel="noopener" data-testid="world-link-top" aria-label="Watch in 3D (opens Squad World)"
+            className="flex h-7 items-center gap-1.5 rounded-full border border-line bg-panel-2/60 px-2.5 text-[12px] text-ink-2 hover:border-line-2 hover:text-ink">
+            <Box size={13} className="text-accent-2" /><span className="hidden lg:inline">Watch in 3D</span>
+          </a>
           <button onClick={() => setHelpOpen(true)} className="btn-ghost h-7 px-2 text-[12px]" aria-label="Keyboard shortcuts"><span className="kbd">?</span></button>
           <Link href="/leads/new" className="btn h-7 text-[12.5px]"><Plus size={13} /> New lead</Link>
         </header>

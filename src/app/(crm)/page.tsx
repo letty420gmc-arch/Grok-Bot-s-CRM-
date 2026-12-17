@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import {
-  AlertTriangle, ArrowRight, ArrowUpRight, Bot, CalendarClock, CheckCheck, Clock, DollarSign, Gauge, Plus, ShieldCheck,
+  AlertTriangle, ArrowRight, Box, ArrowUpRight, Bot, CalendarClock, CheckCheck, Clock, DollarSign, Gauge, Plus, ShieldCheck,
   Sparkles, Target, TrendingUp, Zap,
 } from "lucide-react";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { getMe, getTables } from "@/lib/data";
 import { daysBetween, monthLabel, pct, relTime, shortDate, usd } from "@/lib/format";
 import { capacity, capacityLimit, dealStats, isSlipping, mrr, openEscalations } from "@/lib/metrics";
 import { isStale, STALE_DAYS } from "@/lib/quality";
+import { worldLink } from "@/lib/supabase/env";
 
 export const metadata = { title: "Overview" };
 
@@ -152,6 +153,7 @@ export default async function OverviewPage() {
         title={`${greet}, ${me?.name ?? "team"}`}
         subtitle={<>Your Grok squad made <b className="font-medium text-ink-2">{moves24h} moves</b> in the last 24 hours. {inbox.length ? <><b className="font-medium text-ink-2">{inbox.length} item{inbox.length > 1 ? "s" : ""}</b> need a human.</> : "Nothing needs a human right now."}</>}
         actions={<>
+          <a href={worldLink("agency", undefined, "stats")} target="_blank" rel="noopener" className="btn-ghost" data-testid="world-link-page"><Box size={14} /> Stats in 3D</a>
           <Link href="/leads/new" className="btn"><Plus size={14} /> New lead <span className="kbd ml-0.5">n</span></Link>
           <Link href="/deals/new" className="btn-primary"><Sparkles size={14} /> Deal builder <span className="kbd ml-0.5 border-white/20 bg-white/10 text-white/80">b</span></Link>
         </>}

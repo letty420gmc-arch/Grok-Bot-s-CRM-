@@ -1,4 +1,5 @@
-import { Briefcase, ExternalLink } from "lucide-react";
+import { Box, Briefcase, ExternalLink } from "lucide-react";
+import { worldLink } from "@/lib/supabase/env";
 import { ActivityFeed } from "@/components/activity-feed";
 import { GigReview } from "@/components/gig-review";
 import { AgentAvatar, Chip, Empty, PageHeader, Stat } from "@/components/ui";
@@ -48,7 +49,9 @@ export default async function GigsPage({ searchParams }: { searchParams: Promise
   return (
     <div>
       <PageHeader title="Gig pipeline" eyebrow="Gigs team" icon={<Briefcase size={18} className="text-ink-3" />}
-        subtitle="Scout finds jobs → Qualifier scores fit → Bidder writes the proposal → Marvin approves → Bidder applies" />
+        subtitle="Scout finds jobs → Qualifier scores fit → Bidder writes the proposal → Marvin approves → Bidder applies"
+        actions={<a href={worldLink("gigs", sp.agent)} target="_blank" rel="noopener" className="btn-ghost h-8" data-testid="world-link-page">
+          <Box size={14} /> Watch the gigs team in 3D</a>} />
       <div className="grid gap-4 p-4 md:p-8">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Open gigs" value={gigs.filter((g) => !["won", "lost", "passed"].includes(g.stage)).length} hint={`${gigs.length} total`} />

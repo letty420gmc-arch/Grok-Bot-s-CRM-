@@ -13,3 +13,12 @@ export function demoAllowed() {
 export const NOT_CONFIGURED =
   "Squad CRM is not configured: set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY " +
   "(or SQUAD_ALLOW_DEMO=1 to serve the read-only demo on purpose).";
+
+/** Squad World, the live 3D view of the same teams. Links open the matching office (and agent). */
+export const WORLD_URL = (process.env.NEXT_PUBLIC_WORLD_URL ?? "https://squad-world.vercel.app").replace(/\/+$/, "");
+export function worldLink(office: "agency" | "gigs", agent?: string, view?: "stats") {
+  const q = new URLSearchParams({ office });
+  if (agent) q.set("agent", agent);
+  if (view) q.set("view", view);
+  return `${WORLD_URL}/?${q}`;
+}
