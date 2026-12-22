@@ -10,6 +10,7 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "bash scripts/test-db.sh",
+    "test:functions": "bash scripts/test-functions.sh",
     "test:smoke": "node scripts/smoke.mjs",
     "setup-agents": "node scripts/setup-agents.mjs",
     "test:e2e": "playwright test --trace off"

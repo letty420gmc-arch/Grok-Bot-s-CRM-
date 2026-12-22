@@ -4,7 +4,7 @@ import clsx from "clsx";
 import {
   Activity, AlertTriangle, ArrowRight, Ban, BookOpen, Bot, Calculator, CheckCheck, ChevronRight, CornerDownLeft,
   FolderKanban, HeartHandshake, Kanban, LayoutDashboard, LifeBuoy, LogOut, Menu, Package, Plus, Search, TrendingUp,
-  User, Users, X, Images, MessagesSquare, Briefcase, Box,
+  User, Users, X, Images, MessagesSquare, Briefcase, Box, KeyRound, Plug, Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -64,6 +64,7 @@ export function Shell({
   const pathname = usePathname();
   const workspace: "agency" | "gigs" = pathname.startsWith("/gigs") ? "gigs" : "agency";
   const squad = workspace === "gigs" ? gigSquad : agencySquad;
+  const owner = me.code === "letty" || me.code === "marvin";
   const router = useRouter();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -82,6 +83,7 @@ export function Shell({
       items: [
         { href: "/gigs", label: "Gig pipeline", icon: <Briefcase size={15} />, key: "g" },
         { href: "/gigs/chat", label: "Gig chat", icon: <MessagesSquare size={15} />, key: "h" },
+        ...(owner ? [{ href: "/gigs/ask", label: "Ask an agent", icon: <Sparkles size={15} />, key: "q" }] : []),
       ],
     },
   ] : [
@@ -93,6 +95,7 @@ export function Shell({
         { href: "/escalations", label: "Escalations", icon: <AlertTriangle size={15} />, key: "e", badge: badges.escalations, badgeTone: badges.ownerEscalations ? "bad" : "warn" },
         { href: "/activity", label: "Activity log", icon: <Activity size={15} />, key: "l" },
         { href: "/chat", label: "Team chat", icon: <MessagesSquare size={15} />, key: "h" },
+        ...(owner ? [{ href: "/ask", label: "Ask an agent", icon: <Sparkles size={15} />, key: "q" }] : []),
       ],
     },
     {
@@ -115,7 +118,14 @@ export function Shell({
         { href: "/team", label: "Team & API", icon: <Users size={15} />, key: "m" },
       ],
     },
-  ], [badges, workspace]);
+    ...(owner ? [{
+      title: "Setup",
+      items: [
+        { href: "/connections", label: "AI connections", icon: <Plug size={15} />, key: "i" },
+        { href: "/logins", label: "Logins", icon: <KeyRound size={15} />, key: "u" },
+      ],
+    }] : []),
+  ], [badges, workspace, owner]);
 
   const flat = sections.flatMap((s) => s.items);
   const onlineCount = now ? squad.filter((a) => a.lastAt && now - new Date(a.lastAt).getTime() < LIVE_MS).length : 0;

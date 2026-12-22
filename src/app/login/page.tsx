@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isLive } from "@/lib/supabase/env";
 import { getAuthState } from "@/lib/data";
@@ -92,7 +93,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <input id="password" name="password" type="password" required autoComplete="current-password" className="input mb-5 h-10" placeholder="Password" />
           {error && <p role="alert" className="mb-4 rounded-[8px] border border-rose-400/20 bg-rose-400/10 px-3 py-2.5 text-[13px] text-rose-300">{error}</p>}
           <button className="btn-primary h-10 w-full justify-center text-[14px]">Sign in</button>
-          <p className="mt-6 text-[12px] text-ink-3">Squad members only. Ask an admin if you need access.</p>
+          <Link href="/login/forgot" className="mt-4 inline-block text-[13px] text-accent-2 hover:underline">Forgot your password?</Link>
+          <p className="mt-4 text-[12px] text-ink-3">Squad members only. Ask an admin if you need access.</p>
         </form>
       </div>
     </div>

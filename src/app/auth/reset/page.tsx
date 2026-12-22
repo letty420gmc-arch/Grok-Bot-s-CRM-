@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Alert, AuthCard } from "@/components/auth-card";
+import { isLive } from "@/lib/supabase/env";
+import { supabaseServer } from "@/lib/supabase/server";
+
+export const metadata = { title: "Set a new password" };
+
+async function save(formData: FormData) {
+  "use server";
+  const password = String(formData.get("password") ?? "");
+  const fail = (m: string): never => redirect(`/auth/reset?error=${encodeURIComponent(m)}`);
+  if (password.length < 12) fail("Use at least 12 characters.");
+  if (password !== String(formData.get("again") ?? "")) fail("The two passwords are not the same.");
+  const { error } = await (await supabaseServer()).auth.updateUser({ password });
+  if (error) fail(error.message);
+  redirect("/");
+}
+
+export default async function ResetPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (!isLive) redirect("/");
+  const { data: { user } } = await (await supabaseServer()).auth.getUser();
+  if (!user) redirect("/login");
+  const { error } = await searchParams;
+  return (
+    <AuthCard title="Set a new password">
+      <form action={save} className="mt-2">
+        <p className="mb-5 break-words text-[13.5px] text-ink-2">For {user.email}. It works in both the CRM and 3D World.</p>
+        {error && <Alert>{error}</Alert>}
+        <input type="hidden" name="username" autoComplete="username" value={user.email ?? ""} readOnly />
+        <label className="label" htmlFor="password">New password (at least 12 characters)</label>
+        <input id="password" name="password" type="password" required minLength={12} autoComplete="new-password" className="input mb-4 h-10" />
+        <label className="label" htmlFor="again">Again</label>
+        <input id="again" name="again" type="password" required minLength={12} autoComplete="new-password" className="input mb-5 h-10" />
+        <button className="btn-primary h-10 w-full justify-center">Save password</button>
+      </form>
+      <Link href="/" className="mt-5 inline-block text-[13px] text-accent-2 hover:underline">Back to the CRM</Link>
+    </AuthCard>
+  );
+}

@@ -1,0 +1,40 @@
+import { headers } from "next/headers";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Alert, AuthCard } from "@/components/auth-card";
+import { isLive } from "@/lib/supabase/env";
+import { supabaseServer } from "@/lib/supabase/server";
+
+export const metadata = { title: "Forgot password" };
+
+async function send(formData: FormData) {
+  "use server";
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const origin = `${/^(localhost|127\.)/.test(host) ? "http" : "https"}://${host}`;
+  const sb = await supabaseServer();
+  const { error } = await sb.auth.resetPasswordForEmail(String(formData.get("email") ?? "").trim(), { redirectTo: `${origin}/auth/callback` });
+  // Same answer whether or not the address has an account; only "too many emails" is worth telling apart.
+  redirect(error?.status === 429 ? "/login/forgot?wait=1" : "/login/forgot?sent=1");
+}
+
+export default async function ForgotPage({ searchParams }: { searchParams: Promise<{ sent?: string; wait?: string }> }) {
+  if (!isLive) redirect("/");
+  const { sent, wait } = await searchParams;
+  return (
+    <AuthCard title="Forgot your password?">
+      {sent ? (
+        <p className="mt-2 text-[13.5px] text-ink-2">If that email has an account, a link to set a new password is on its way. Open it in this same browser. It can take a few minutes; check spam too.</p>
+      ) : (
+        <form action={send} className="mt-2">
+          <p className="mb-5 text-[13.5px] text-ink-2">We&apos;ll email you a link to set a new one. The AI agents have no mailbox: an owner gives them a new password on the Logins page.</p>
+          {wait && <Alert>Too many emails were sent just now. Wait a few minutes and try again.</Alert>}
+          <label className="label" htmlFor="email">Email</label>
+          <input id="email" name="email" type="email" required autoComplete="email" autoCapitalize="none" className="input mb-4 h-10" />
+          <button className="btn-primary h-10 w-full justify-center">Email me a link</button>
+        </form>
+      )}
+      <Link href="/login" className="mt-5 inline-block text-[13px] text-accent-2 hover:underline">Back to sign in</Link>
+    </AuthCard>
+  );
+}

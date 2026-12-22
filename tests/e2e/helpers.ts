@@ -29,6 +29,10 @@ export const PAGES: { path: string; title: RegExp }[] = [
   { path: "/lessons", title: /Lessons/ },
   { path: "/dnc", title: /contact/i },
   { path: "/team", title: /Team/ },
+  { path: "/ask", title: /Ask an agent/ },
+  { path: "/ask?agent=claude", title: /Ask an agent/ },
+  { path: "/connections", title: /AI connections/ },
+  { path: "/logins", title: /Logins/ },
 ];
 
 export const isMobile = (info: TestInfo) => info.project.name.startsWith("iphone");

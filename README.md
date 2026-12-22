@@ -90,7 +90,7 @@ npm run setup-agents
 
 The script creates one Auth user per squad member (`hunter@marvz.studio`, …), links each to `public.agents`, and prints the passwords. If you provide `SUPABASE_JWT_SECRET`, it also prints a **1-year API token per agent**. It is safe to re-run. Put the output straight into your password manager or Grokbot's secrets, never into chat.
 
-Letty signs in to the web app with her email and the printed password. She can change the password from the Supabase dashboard.
+Letty signs in to the web app with her email and the printed password. She can change it on the Logins page, or with "Forgot your password?" on the sign-in screen.
 
 ## 4. Deploy to Vercel
 
@@ -170,10 +170,32 @@ The full per-agent reference, with every function, argument and example payload,
 
 ---
 
+## Prompting agents and connecting AI
+
+Letty and Marvin can prompt any agent from **Ask an agent** (`/ask`) or by clicking its robot in Squad World. Both show the same private conversation. Three ways to answer, chosen per question:
+
+| Answers with | Set up in **AI connections** | How it works |
+|---|---|---|
+| API key | Paste a key (Claude, OpenAI, Gemini, xAI, OpenRouter, Groq, Mistral, DeepSeek, NVIDIA, Together, or any OpenAI-compatible address) | Key encrypted in Supabase Vault; only the `squad-ai` Edge Function reads it |
+| Monthly plan | Run `bridge/squad-bridge.mjs` on your own computer | The official `claude` / `codex` program, signed in by you, answers with tools switched off. No plan sign-in is stored |
+| The bot itself | Nothing | Posts an @mention in team chat; the bot's reply (`p_reply_to`) becomes the answer |
+
+Answers are advice: they can't change the CRM, approve or send anything. The first two routes answer *as* the agent from its job description and a CRM snapshot; the running Grok bot does not see them.
+
+**Going live** (in this order):
+
+1. Apply `supabase/migrations/20261222000024_ask_agents.sql` (needs the Vault extension, on by default).
+2. `supabase functions deploy squad-ai squad-logins`
+3. Deploy the web app.
+4. For "Forgot your password?" emails: Supabase → Authentication → URL Configuration → set **Site URL** to the CRM's address and add `<CRM address>/auth/callback` to **Redirect URLs**.
+
+**Logins** (`/logins`) lists who signs in with what, and makes a new password for an AI agent. Neither owner can reset the other's.
+
 ## Tests
 
 ```bash
 npm run test:db     # throwaway Postgres 16: migrations + seed + permission tests
+npm run test:functions   # Edge Functions, with Deno (downloads it if needed)
 npm run lint        # TypeScript
 npm test            # unit tests: quote engine, metrics, UI stage rules vs. the SQL
 npm run build
