@@ -10,7 +10,8 @@ const MIN_INTERVAL_MS = 10_000;
 
 const isEditing = () => {
   const el = document.activeElement;
-  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT"
+  // the chat box keeps its text through a refresh, and new messages should show while it has the cursor
+  return !!el && !el.closest("[data-live]") && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT"
     || (el as HTMLElement).isContentEditable);
 };
 
@@ -53,6 +54,7 @@ export function LiveRefresh() {
       .channel("squad-activity")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "activity_log" }, schedule)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, schedule)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_replies" }, schedule)
       .subscribe();
     document.addEventListener("visibilitychange", onVisible);
     return () => {

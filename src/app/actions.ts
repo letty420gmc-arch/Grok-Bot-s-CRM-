@@ -26,6 +26,10 @@ export async function advanceStage(leadId: string, stage: Stage, reason: string)
   return rpc("advance_stage", { p_lead_id: leadId, p_to_stage: stage, p_reason: reason });
 }
 
+export async function postMessage(channel: string, body: string) {
+  return rpc("post_message", { p_channel: channel, p_body: body });
+}
+
 export async function updateEscalation(id: string, action: "review" | "escalate_to_owner" | "resolve" | "dismiss", notes: string) {
   return rpc("update_escalation", { p_escalation_id: id, p_action: action, p_notes: notes || null });
 }

@@ -1,3 +1,4 @@
+import { getT, pageTitle } from "@/i18n/server";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { EscalationActions } from "@/components/escalation-actions";
@@ -7,11 +8,12 @@ import { dateTime, relTime } from "@/lib/format";
 import type { Escalation } from "@/lib/types";
 import { ADMINS } from "@/lib/types";
 
-export const metadata = { title: "Escalations" };
+export const generateMetadata = pageTitle("Escalations");
 
 const SEV = { urgent: 0, high: 1, medium: 2, low: 3 } as const;
 
 export default async function EscalationsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const tr = await getT();
   const { tab = "open" } = await searchParams;
   const me = await getMe();
   const t = await getTables("escalations", "agents", "leads", "companies", "projects");
@@ -31,15 +33,15 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader title="Escalations" icon={<AlertTriangle size={18} className="text-ink-3" />}
-        subtitle="Agent → Top G → Marvin. Top G double-checks and only passes to Marvin what needs his decision." />
+      <PageHeader title={tr("Escalations")} icon={<AlertTriangle size={18} className="text-ink-3" />}
+        subtitle={tr("Agent → Top G → Marvin. Top G double-checks and only passes to Marvin what needs his decision.")} />
       <Tabs active={tab} tabs={[
-        { key: "open", label: "Open", href: "/escalations?tab=open", count: groups.open.length + groups.owner.length },
-        { key: "owner", label: "Waiting on Marvin", href: "/escalations?tab=owner", count: groups.owner.length },
-        { key: "closed", label: "Resolved", href: "/escalations?tab=closed", count: groups.closed.length },
+        { key: "open", label: tr("Open"), href: "/escalations?tab=open", count: groups.open.length + groups.owner.length },
+        { key: "owner", label: tr("Waiting on Marvin"), href: "/escalations?tab=owner", count: groups.owner.length },
+        { key: "closed", label: tr("Resolved"), href: "/escalations?tab=closed", count: groups.closed.length },
       ]} />
       <div className="grid gap-3 p-4 md:p-8">
-        {list.length === 0 && <div className="card"><Empty title="Nothing here" icon={<AlertTriangle />}>No escalations in this view.</Empty></div>}
+        {list.length === 0 && <div className="card"><Empty title={tr("Nothing here")} icon={<AlertTriangle />}>{tr("No escalations in this view.")}</Empty></div>}
         {list.map((e) => {
           const l = e.lead_id ? lead.get(e.lead_id) : null;
           const p = e.project_id ? project.get(e.project_id) : null;
@@ -50,7 +52,7 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
                 <span className="font-semibold">{e.title}</span>
                 <StatusChip status={e.severity} />
                 <StatusChip status={e.status} />
-                <span className="ml-auto text-[12px] text-ink-3" title={dateTime(e.created_at)}>{relTime(e.created_at)}</span>
+                <span className="ml-auto text-[12px] text-ink-3" title={dateTime(e.created_at, tr.lang)}>{relTime(e.created_at, tr.lang)}</span>
               </div>
               {/* chain */}
               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-3">
@@ -62,13 +64,12 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
                 {p && <> · <Link href={`/projects/${p.id}`} className="text-ink-2 hover:text-accent-2">P-{p.ref}</Link></>}
               </div>
               {e.detail && <p className="mt-2 text-ink-2">{e.detail}</p>}
-              {e.proposed_action && <p className="mt-2 text-[12px]"><span className="text-ink-3">Proposed:</span> {e.proposed_action}</p>}
-              {e.top_g_notes && <p className="mt-2 rounded-lg bg-violet-400/[0.07] px-3 py-2 text-[12px] text-violet-200">Top G: {e.top_g_notes}</p>}
+              {e.proposed_action && <p className="mt-2 text-[12px]"><span className="text-ink-3">{tr("Proposed:")}</span> {e.proposed_action}</p>}
+              {e.top_g_notes && <p className="mt-2 rounded-lg bg-violet-400/[0.07] px-3 py-2 text-[12px] text-violet-200">{tr("Top G: {0}", e.top_g_notes)}</p>}
               {e.resolution_notes && (
                 <p className="mt-2 rounded-lg bg-emerald-400/[0.07] px-3 py-2 text-[12px] text-emerald-200">
-                  Resolution ({agent.get(e.resolved_by ?? "top_g")?.name}, {relTime(e.resolved_at)}): {e.resolution_notes}
-                </p>
-              )}
+                  {tr("Resolution ({0}, {1}): {2}", agent.get(e.resolved_by ?? "top_g")?.name, relTime(e.resolved_at, tr.lang), e.resolution_notes)}
+                </p>)}
               {canAct && !["resolved", "dismissed"].includes(e.status) && <EscalationActions id={e.id} status={e.status} me={me!.code} />}
             </article>
           );

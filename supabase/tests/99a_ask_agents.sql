@@ -119,7 +119,7 @@ do $$ begin
   perform tests.eq((select count(*)::int from public.ai_connections where is_default), 1, 'ai: deleting the default promotes the next');
 end $$;
 reset role;
-do $$ begin perform tests.eq((select count(*)::int from vault.secrets), 0, 'ai: the key is deleted with its connection'); end $$;
+do $$ begin perform tests.eq((select count(*)::int from vault.secrets where name like 'squad-ai-%'), 0, 'ai: the key is deleted with its connection'); end $$;
 set role anon;
 select tests.expect_error($q$select public.ask_agent('hunter', 'x')$q$, 'permission denied');
 select tests.expect_error($q$select count(*) from public.ai_connections$q$, 'permission denied');

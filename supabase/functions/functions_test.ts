@@ -7,6 +7,7 @@ const eq = (a: unknown, b: unknown, m: string) => { if (JSON.stringify(a) !== JS
 const ok = (v: unknown, m: string) => { if (!v) throw new Error(m); };
 
 let connection: Record<string, unknown> = {}, finished: any = null, marked: any = null, sent: any = null, updated: any = null, claimed = false;
+const jobs: any[] = [], posted: any[] = [];
 const J = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
 const sse = (events: any[]) => new Response(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""), { headers: { "content-type": "text/event-stream" } });
 
@@ -19,6 +20,8 @@ const server = Deno.serve({ port: PORT, onListen() {} }, async (req) => {
     eq([who, body.p_user], ["Bearer service", "u-letty"], "claim is made for the caller"); if (claimed) return J(null); claimed = true;
     return J({ ...connection, key: KEY, context: { system: "You are Hunter", history: [{ q: "a", a: "b" }], user: "hello" } });
   }
+  if (path.endsWith("/chat_claim")) { eq(who, "Bearer service", "claim uses the service key"); return J(body.p_secret === "pw" ? jobs.shift() ?? null : null); }
+  if (path.endsWith("/chat_finish")) { posted.push(body); return J(null); }
   if (path.endsWith("/ai_connection_secret")) return J({ ...connection, key: KEY });
   if (path.endsWith("/ai_finish_prompt")) { finished = body; return J(null); }
   if (path.endsWith("/ai_mark_connection")) { marked = body; return J(null); }
@@ -38,6 +41,7 @@ const server = Deno.serve({ port: PORT, onListen() {} }, async (req) => {
 });
 
 const { handle } = await import("./squad-ai/index.ts");
+const chat = (await import("./squad-chat/index.ts")).handle;
 const logins = (await import("./squad-logins/index.ts")).handle;
 const { baseUrl, explain, listModels, ask } = await import("./squad-ai/providers.ts");
 const post = (h: (r: Request) => Promise<Response>, body: unknown, token = "letty") =>
@@ -86,6 +90,19 @@ Deno.test("custom addresses must be public", () => {
   for (const u of ["http://api.example.com", "https://127.0.0.1", "https://[::1]", "https://2130706433", "https://metadata.google.internal", "https://localhost", "https://a.example.com:8080", "https://u:p@example.com", "nope"]) eq(t(u), null, u);
   ok(/credit/.test(explain(400, "Your credit balance is too low", KEY)), "billing");
 });
+
+Deno.test({ name: "team chat: answers what is waiting, only with the password", ...opts, fn: async () => {
+  const call = (pw?: string) => chat(new Request("http://f/", { method: "POST", headers: pw ? { "x-squad-chat": pw } : {}, body: "{}" }));
+  const job = (message: number, user: string) => ({ id: "c", provider: "anthropic", model: null, base_url: null, key: KEY, message, agent: "jordan", try: 1, context: { system: "You are Jordan", history: [], user } });
+  jobs.push(job(7, "hello"), job(8, "something else"));
+  eq((await call()).status, 401, "no password");
+  eq(await (await call("nope")).json(), { started: 0 }, "wrong password");
+  const r = await call("pw"), text = await r.text();
+  eq([r.status, text], [202, '{"started":2}'], "both taken"); ok(!text.includes(KEY), "key leaked");
+  const by = (m: number) => posted.find((p) => p.p_message === m);
+  eq([by(7).p_answer, by(7).p_agent, by(7).p_try, by(7).p_connection, by(7).p_in], ["Hi Letty", "jordan", 1, "c", 15], "posted");
+  ok(by(8).p_answer === null && /declined/.test(by(8).p_error), "a failure is reported");
+} });
 
 Deno.test({ name: "new login password", ...opts, fn: async () => {
   const r = await (await post(logins, { agent: "jordan" })).json();

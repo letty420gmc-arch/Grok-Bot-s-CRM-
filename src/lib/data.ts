@@ -2,7 +2,7 @@ import { cache } from "react";
 import demo from "./demo/data.json";
 import { demoAllowed, isLive, NOT_CONFIGURED } from "./supabase/env";
 import { supabaseServer } from "./supabase/server";
-import type { Activity, Agent, AgentCode, ChatChannel, ChatMessage, Gig, TableName, Tables } from "./types";
+import type { Activity, Agent, AgentCode, ChatChannel, ChatMessage, ChatReply, Gig, TableName, Tables, TeamChatStatus } from "./types";
 
 // ---------------------------------------------------------------------------
 // Demo fixtures: exported from a seeded database (scripts/export-demo.sh) and
@@ -155,18 +155,21 @@ export function groupBy<T, K>(rows: T[], fn: (r: T) => K): Map<K, T[]> {
 
 /** Team chat: the channel list plus the latest messages of one channel, oldest first. */
 export const CHAT_LIMIT = 300;
-export async function getChat(channel: string, team: "agency" | "gigs" = "agency"): Promise<{ channels: (ChatChannel & { count: number; lastAt: string | null })[]; messages: ChatMessage[] }> {
+export async function getChat(channel: string, team: "agency" | "gigs" = "agency"): Promise<{ channels: (ChatChannel & { count: number; lastAt: string | null })[]; messages: ChatMessage[]; replies: ChatReply[]; ai: TeamChatStatus }> {
   if (!isLive) {
     if (!demoAllowed()) throw new Error(NOT_CONFIGURED);
-    return { channels: [], messages: [] };
+    return { channels: [], messages: [], replies: [], ai: { on: false } };
   }
   const sb = await supabaseServer();
-  const [ch, msgs, recent] = await Promise.all([
-    sb.from("chat_channels").select("code,name,description,sort").eq("team", team).order("sort"),
+  const [ch, msgs, recent, replies, ai] = await Promise.all([
+    sb.from("chat_channels").select("code,name,description,sort,host_agent").eq("team", team).order("sort"),
     sb.from("chat_messages").select("*").eq("channel_code", channel).order("id", { ascending: false }).limit(CHAT_LIMIT),
     sb.from("chat_messages").select("channel_code,created_at").order("id", { ascending: false }).limit(PAGE),
+    sb.from("chat_replies").select("message_id,agent_code,status,error,created_at").eq("channel_code", channel).neq("status", "done")
+      .order("message_id", { ascending: false }).limit(CHAT_LIMIT),
+    sb.rpc("team_chat_status"),
   ]);
-  const err = ch.error ?? msgs.error ?? recent.error;
+  const err = ch.error ?? msgs.error ?? recent.error ?? replies.error ?? ai.error;
   if (err) throw new Error(`Loading team chat: ${err.message}`);
   const stats = new Map<string, { count: number; lastAt: string | null }>();
   for (const r of (recent.data ?? []) as { channel_code: string; created_at: string }[]) {
@@ -177,6 +180,8 @@ export async function getChat(channel: string, team: "agency" | "gigs" = "agency
   return {
     channels: ((ch.data ?? []) as ChatChannel[]).map((c) => ({ ...c, ...(stats.get(c.code) ?? { count: 0, lastAt: null }) })),
     messages: ((msgs.data ?? []) as ChatMessage[]).reverse(),
+    replies: (replies.data ?? []) as ChatReply[],
+    ai: ai.data as TeamChatStatus,
   };
 }
 

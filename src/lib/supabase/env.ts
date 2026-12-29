@@ -15,10 +15,11 @@ export const NOT_CONFIGURED =
   "(or SQUAD_ALLOW_DEMO=1 to serve the read-only demo on purpose).";
 
 /** Squad World, the live 3D view of the same teams. Links open the matching office (and agent). */
-export const WORLD_URL = (process.env.NEXT_PUBLIC_WORLD_URL ?? "https://squad-world.vercel.app").replace(/\/+$/, "");
-export function worldLink(office: "agency" | "gigs", agent?: string, view?: "stats") {
+export const WORLD_URL = (process.env.NEXT_PUBLIC_WORLD_URL ?? "https://squad-world.marvz-studio.workers.dev").replace(/\/+$/, "");
+export function worldLink(office: "agency" | "gigs", agent?: string, view?: "stats", lang?: string) {
   const q = new URLSearchParams({ office });
   if (agent) q.set("agent", agent);
   if (view) q.set("view", view);
+  if (lang) q.set("lang", lang);
   return `${WORLD_URL}/?${q}`;
 }

@@ -1,3 +1,4 @@
+import { getT, pageTitle } from "@/i18n/server";
 import { KeyRound } from "lucide-react";
 import { type Login, LoginsView } from "@/components/logins-view";
 import { PageHeader } from "@/components/ui";
@@ -6,7 +7,7 @@ import { requireOwner } from "@/lib/owner";
 import { isLive } from "@/lib/supabase/env";
 import { supabaseServer } from "@/lib/supabase/server";
 
-export const metadata = { title: "Logins" };
+export const generateMetadata = pageTitle("Logins");
 
 async function load(): Promise<Login[]> {
   if (isLive) {
@@ -22,10 +23,11 @@ async function load(): Promise<Login[]> {
 }
 
 export default async function LoginsPage() {
+  const tr = await getT();
   const me = await requireOwner();
   return (
     <>
-      <PageHeader title="Logins" icon={<KeyRound />} subtitle="Who signs in with what. The same login works in the CRM and in 3D World. Passwords are stored scrambled, so nobody can look one up; make a new one instead." />
+      <PageHeader title={tr("Logins")} icon={<KeyRound />} subtitle={tr("Who signs in with what. The same login works in the CRM and in 3D World. Passwords are stored scrambled, so nobody can look one up; make a new one instead.")} />
       <div className="p-4 md:p-8"><LoginsView logins={await load()} me={me.code} live={isLive} /></div>
     </>
   );

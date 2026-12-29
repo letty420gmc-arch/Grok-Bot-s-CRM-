@@ -1,3 +1,4 @@
+import { TR, type Translate } from "@/i18n/core";
 import type { Stage } from "./types";
 
 export const STAGES: { key: Stage; label: string; tone: Tone; owner: string }[] = [
@@ -70,15 +71,32 @@ const VIA_RPC: Partial<Record<Stage, string>> = {
 };
 
 /** Can `agent` move a lead from `from` to `to`? Returns the reason when not. */
-export function canMoveStage(agent: string, from: Stage, to: Stage): { ok: true } | { ok: false; reason: string } {
-  if (from === to) return { ok: false, reason: "Current stage" };
+export function canMoveStage(agent: string, from: Stage, to: Stage, tr: Translate = TR.en): { ok: true } | { ok: false; reason: string } {
+  if (from === to) return { ok: false, reason: tr("Current stage") };
   const targets = ALLOWED_TARGETS[agent];
-  if (!targets) return { ok: false, reason: "Only Marvin and the agents move leads" };
+  if (!targets) return { ok: false, reason: tr("Only Marvin and the agents move leads") };
   if (targets === "all") return { ok: true };
-  if (!targets.includes(to)) return { ok: false, reason: "Not your stage" };
-  if (!STAGE_PREDECESSORS[to].includes(from)) return { ok: false, reason: `Not from ${stageMeta(from).label}` };
-  if (VIA_RPC[to]) return { ok: false, reason: VIA_RPC[to]! };
+  if (!targets.includes(to)) return { ok: false, reason: tr("Not your stage") };
+  if (!STAGE_PREDECESSORS[to].includes(from)) return { ok: false, reason: tr("Not from {0}", tr(stageMeta(from).label)) };
+  if (VIA_RPC[to]) return { ok: false, reason: tr(VIA_RPC[to]!) };
   return { ok: true };
 }
 
 export const OPEN_DEAL_STATUSES = ["draft", "quoted", "proposed"] as const;
+
+/** What the activity log calls each action. */
+export const ACTION_LABEL: Record<string, string> = {
+  create_lead: "created lead", screen_lead: "screened", create_draft: "drafted outreach",
+  submit_draft_batch: "submitted batch", record_approval: "recorded approval", log_send: "sent outreach",
+  log_reply: "logged reply", add_discovery_note: "discovery note", create_deal: "quoted deal",
+  create_proposal: "proposal", sign_deal: "signed", stage_change: "stage change", raise_escalation: "escalated",
+  update_escalation: "escalation", create_scope: "scope of work", create_project: "project kickoff",
+  update_milestone: "milestone", update_deliverable: "deliverable", record_payment: "payment",
+  complete_project: "delivered", record_testimonial: "testimonial", add_referral: "referral",
+  start_care_plan: "care plan", log_care_hours: "care hours", add_lesson: "lesson",
+  add_do_not_contact: "do not contact", create_lead_blocked: "blocked lead", update_lead: "updated lead",
+  create_leads_bulk: "bulk import", set_manual_check: "manual check", link_leads: "linked leads",
+  clear_lead_link: "cleared link", hold_lead: "held lead", release_lead: "released lead", delete_lead: "deleted lead",
+  set_draft_recipient: "set recipient", hold_draft: "held draft", release_draft: "released draft",
+  answer_prompt: "answer prompt", answer_chat: "answer chat", reset_login: "reset login",
+};

@@ -1,3 +1,4 @@
+import { useT } from "#i18n";
 import clsx from "clsx";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -30,8 +31,9 @@ export function Chip({ tone = "slate", children, dot = false, className }: { ton
 }
 
 export function StageChip({ stage }: { stage: Stage }) {
+  const tr = useT();
   const m = stageMeta(stage);
-  return <Chip tone={m.tone} dot>{m.label}</Chip>;
+  return <Chip tone={m.tone} dot>{tr(m.label)}</Chip>;
 }
 
 export function StageDot({ stage }: { stage: Stage }) {
@@ -52,7 +54,8 @@ const STATUS_TONE: Record<string, Tone> = {
 };
 
 export function StatusChip({ status }: { status: string }) {
-  return <Chip tone={STATUS_TONE[status] ?? "slate"} dot>{status.replace(/_/g, " ")}</Chip>;
+  const tr = useT();
+  return <Chip tone={STATUS_TONE[status] ?? "slate"} dot>{tr(status.replace(/_/g, " "))}</Chip>;
 }
 
 export function AgentAvatar({ agent, size = 20, withName = false, live }: {
@@ -81,8 +84,7 @@ export function AgentAvatar({ agent, size = 20, withName = false, live }: {
         {live != null && (
           <span className={clsx("absolute -bottom-px -right-px rounded-full ring-2 ring-panel",
             live ? "animate-pulse-dot bg-emerald-400 text-emerald-400" : "bg-ink-3")}
-            style={{ width: Math.max(6, size * 0.28), height: Math.max(6, size * 0.28) }} />
-        )}
+            style={{ width: Math.max(6, size * 0.28), height: Math.max(6, size * 0.28) }} />)}
       </span>
       {withName && <span className="text-ink-2">{agent.name}</span>}
     </span>
@@ -175,6 +177,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 /** Underline tabs (Linear-style). */
 export function Tabs({ tabs, active }: { tabs: { key: string; label: string; href: string; count?: number }[]; active: string }) {
+  const tr = useT();
   return (
     <div className="border-b border-line px-4 md:px-8">
       <div className="-mb-px flex max-w-full gap-1 overflow-x-auto" role="tablist">
@@ -184,7 +187,7 @@ export function Tabs({ tabs, active }: { tabs: { key: string; label: string; hre
             <Link key={t.key} href={t.href} scroll={false} role="tab" aria-selected={on}
               className={clsx("flex h-10 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium transition-colors",
                 on ? "border-accent text-ink" : "border-transparent text-ink-3 hover:text-ink-2")}>
-              {t.label}
+              {tr(t.label)}
               {t.count != null && <span className={clsx("rounded-[5px] px-1.5 text-[11px] tabular-nums", on ? "bg-accent/15 text-accent-2" : "bg-ink/[0.07] text-ink-3")}>{t.count}</span>}
             </Link>
           );

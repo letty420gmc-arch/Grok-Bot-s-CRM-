@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { themeBootScript } from "@/components/app-chrome";
+import { LangProvider } from "@/i18n/client";
+import { getLang } from "@/i18n/server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,14 +29,15 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
   return (
-    <html lang="en" suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang={lang} suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <head>
         {/* applies the saved Light/Dark choice before first paint */}
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
-      <body>{children}</body>
+      <body><LangProvider lang={lang}>{children}</LangProvider></body>
     </html>
   );
 }

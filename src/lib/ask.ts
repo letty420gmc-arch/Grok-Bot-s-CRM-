@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type AiConnection = {
   id: string; kind: "api_key" | "plan"; provider: string; label: string; model: string | null; base_url: string | null;
-  key_hint: string | null; is_default: boolean; status: "untested" | "ok" | "error"; last_error: string | null;
+  key_hint: string | null; is_default: boolean; team_chat: boolean; status: "untested" | "ok" | "error"; last_error: string | null;
   last_used_at: string | null; bridge_seen_at: string | null;
 };
 export type AgentPrompt = {
@@ -33,7 +33,7 @@ export const planOnline = (c: AiConnection, now = Date.now()) =>
   c.kind === "plan" && !!c.bridge_seen_at && now - new Date(c.bridge_seen_at).getTime() < 120_000;
 export const usable = (c: AiConnection, now = Date.now()) => c.kind === "api_key" || planOnline(c, now);
 
-export const CONNECTION_COLS = "id,kind,provider,label,model,base_url,key_hint,is_default,status,last_error,last_used_at,bridge_seen_at";
+export const CONNECTION_COLS = "id,kind,provider,label,model,base_url,key_hint,is_default,team_chat,status,last_error,last_used_at,bridge_seen_at";
 const PROMPT_COLS = "id,agent_code,route,source,prompt,status,answer,error,model,created_at";
 
 export async function loadConnections(sb: SupabaseClient): Promise<AiConnection[]> {

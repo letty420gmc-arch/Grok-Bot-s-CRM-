@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isLang, LANG_COOKIE } from "@/i18n/core";
 import { demoAllowed, NOT_CONFIGURED } from "@/lib/supabase/env";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -7,6 +8,16 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
 /** Refreshes the Supabase session cookie and sends signed-out users to /login. */
 export async function proxy(request: NextRequest) {
+  // Links from Squad World carry the language chosen there
+  const lang = request.nextUrl.searchParams.get("lang");
+  if (isLang(lang) && request.method === "GET") {
+    const url = request.nextUrl.clone();
+    url.searchParams.delete("lang");
+    const res = NextResponse.redirect(url);
+    res.cookies.set(LANG_COOKIE, lang, { path: "/", maxAge: 31536000, sameSite: "lax", secure: url.protocol === "https:" });
+    return res;
+  }
+
   if (!URL_ || !KEY) {
     // demo mode: fine locally, refused in production unless explicitly allowed
     if (demoAllowed()) return NextResponse.next();

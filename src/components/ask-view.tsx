@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#i18n";
 import clsx from "clsx";
 import { ArrowUp, Bot, Box, Loader2, Plug, RotateCcw } from "lucide-react";
 import Link from "next/link";
@@ -30,6 +31,7 @@ export function Answer({ text }: { text: string }) {
 export function AskView({ agents, first, live, connectHref = "/connections", worldHref }: {
   agents: AskAgent[]; first: string; live: boolean; connectHref?: string; worldHref: string;
 }) {
+  const tr = useT();
   const sb = useMemo(() => (live ? supabaseBrowser() : null), [live]);
   const [code, setCode] = useState(first);
   const agent = agents.find((a) => a.code === code) ?? agents[0];
@@ -80,7 +82,7 @@ export function AskView({ agents, first, live, connectHref = "/connections", wor
   async function send(question: string) {
     const q = question.trim();
     if (!sb || !q || sending) return;
-    if (!route) { setError("Connect an AI first."); return; }
+    if (!route) { setError(tr("Connect an AI first.")); return; }
     setSending(true); setError(null);
     const to = agent.code;
     try {
@@ -92,33 +94,32 @@ export function AskView({ agents, first, live, connectHref = "/connections", wor
 
   return (
     <div className="flex flex-1 flex-col md:min-h-0 md:flex-row">
-      <nav aria-label="Agents" className="flex gap-1 overflow-x-auto border-b border-line px-4 py-2 md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-r md:px-3 md:py-4">
+      <nav aria-label={tr("Agents")} className="flex gap-1 overflow-x-auto border-b border-line px-4 py-2 md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-r md:px-3 md:py-4">
         {agents.map((a) => (
           <button key={a.code} onClick={() => setCode(a.code)} aria-pressed={a.code === agent.code}
             className={clsx("flex h-11 shrink-0 items-center gap-2.5 rounded-[8px] px-2 text-left transition-colors", a.code === agent.code ? "bg-panel-3" : "hover:bg-panel-2")}>
             <AgentAvatar agent={a} size={24} />
             <span className="min-w-0 leading-tight">
               <span className="block truncate text-[13px] font-medium">{a.name}</span>
-              <span className="hidden truncate text-[11px] text-ink-3 md:block">{a.title}</span>
+              <span className="hidden truncate text-[11px] text-ink-3 md:block">{tr(a.title)}</span>
             </span>
           </button>
         ))}
       </nav>
 
-      <section className="flex min-w-0 flex-1 flex-col p-4 md:p-6" aria-label={`Conversation with ${agent.name}`}>
+      <section className="flex min-w-0 flex-1 flex-col p-4 md:p-6" aria-label={tr("Conversation with {0}", agent.name)}>
         <div className="mx-auto flex w-full max-w-[820px] flex-1 flex-col">
           <div className="flex-1 space-y-5 pb-4" aria-live="polite">
-            {thread === null ? <div className="flex justify-center py-16 text-ink-3"><Loader2 className="animate-spin" size={18} aria-label="Loading" /></div>
+            {thread === null ? <div className="flex justify-center py-16 text-ink-3"><Loader2 className="animate-spin" size={18} aria-label={tr("Loading")} /></div>
               : thread.length === 0 ? (
                 <div className="card">
-                  <Empty title={`Ask ${agent.name} anything`} icon={<Bot size={16} />}>
-                    {agent.name} answers as {agent.title.toLowerCase()} and can see what is in the CRM right now. Answers are advice: nothing is changed or sent.
+                  <Empty title={tr("Ask {0} anything", agent.name)} icon={<Bot size={16} />}>
+                    {tr("{0} answers as {1} and can see what is in the CRM right now. Answers are advice: nothing is changed or sent.", agent.name, tr(agent.title).toLowerCase())}
                   </Empty>
                   <div className="flex flex-wrap justify-center gap-2 px-4 pb-6">
-                    {IDEAS[agent.team].map((q) => <button key={q} className="btn" disabled={!live || sending} onClick={() => send(q)}>{q}</button>)}
+                    {IDEAS[agent.team].map((q) => <button key={q} className="btn" disabled={!live || sending} onClick={() => send(tr(q))}>{tr(q)}</button>)}
                   </div>
-                </div>
-              ) : thread.map((p) => (
+                </div>) : thread.map((p) => (
                 <div key={p.id} className="space-y-3">
                   <div className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-[14px] rounded-br-[4px] bg-accent/15 px-3.5 py-2.5">{p.prompt}</div>
                   <div className="flex items-start gap-3">
@@ -127,16 +128,15 @@ export function AskView({ agents, first, live, connectHref = "/connections", wor
                       {p.status === "done" ? <Answer text={p.answer ?? ""} />
                         : p.status === "error" ? (
                           <div role="alert" className="rounded-[8px] border border-rose-400/20 bg-rose-400/10 px-3 py-2.5 text-[13px] text-rose-300">
-                            {p.error}
-                            <button className="btn-ghost ml-2 h-6 gap-1 px-1.5" onClick={() => send(p.prompt)} disabled={sending}><RotateCcw size={12} /> Ask again</button>
-                          </div>
-                        ) : isWaiting(p)
-                          ? <div className="flex items-center gap-2 text-ink-3"><Loader2 size={14} className="animate-spin" />{p.route === "chat" ? `Posted in team chat. Waiting for ${agent.name}'s bot to reply…` : `${agent.name} is thinking…`}</div>
-                          : <div className="text-ink-3">No reply came back.</div>}
+                            {tr(p.error ?? "")}
+                            <button className="btn-ghost ml-2 h-6 gap-1 px-1.5" onClick={() => send(p.prompt)} disabled={sending}><RotateCcw size={12} />{" "}{tr("Ask again")}</button>
+                          </div>) : isWaiting(p)
+                          ? <div className="flex items-center gap-2 text-ink-3"><Loader2 size={14} className="animate-spin" />{p.route === "chat" ? tr("Posted in team chat. {0} answers there…", agent.name) : tr("{0} is thinking…", agent.name)}</div>
+                          : <div className="text-ink-3">{tr("No reply came back.")}</div>}
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[11px] text-ink-3">
-                        <span>{relTime(p.created_at)}</span>
-                        {p.route === "chat" ? <span>· team chat</span> : p.model && <span>· {p.model}</span>}
-                        {p.source === "world" && <span className="inline-flex items-center gap-1">· <Box size={11} /> asked in 3D World</span>}
+                        <span>{relTime(p.created_at, tr.lang)}</span>
+                        {p.route === "chat" ? <span>{tr("· team chat")}</span> : p.model && <span>· {p.model}</span>}
+                        {p.source === "world" && <span className="inline-flex items-center gap-1">· <Box size={11} />{" "}{tr("asked in 3D World")}</span>}
                       </div>
                     </div>
                   </div>
@@ -146,25 +146,25 @@ export function AskView({ agents, first, live, connectHref = "/connections", wor
           </div>
 
           <form className="card sticky bottom-[calc(64px+env(safe-area-inset-bottom))] p-2.5 md:bottom-3" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
-            <label htmlFor="ask" className="sr-only">Message {agent.name}</label>
+            <label htmlFor="ask" className="sr-only">{tr("Message {0}", agent.name)}</label>
             <textarea id="ask" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={8000} disabled={!live}
-              placeholder={live ? `Message ${agent.name}…` : "Demo mode: sign in to the live CRM to talk to the agents"}
+              placeholder={live ? tr("Message {0}…", agent.name) : tr("Demo mode: sign in to the live CRM to talk to the agents")}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(text); } }}
               className="w-full resize-none bg-transparent px-1.5 py-1 text-[16px] outline-none focus-visible:outline-none placeholder:text-ink-3 md:text-[14px]" />
             <div className="flex items-center gap-2">
-              <label className="sr-only" htmlFor="via">Answer with</label>
+              <label className="sr-only" htmlFor="via">{tr("Answer with")}</label>
               <select id="via" value={route} onChange={(e) => setVia(e.target.value)} disabled={!live} className="input h-8 w-auto min-w-0 max-w-[60%] text-[12.5px]">
-                {!route && <option value="">Nothing connected</option>}
-                {connections.map((c) => <option key={c.id} value={c.id} disabled={!usable(c)}>{c.label}{c.model ? ` · ${c.model}` : ""}{usable(c) ? "" : " (bridge is off)"}</option>)}
-                {canChat && <option value="chat">{agent.name}&apos;s own bot (team chat)</option>}
+                {!route && <option value="">{tr("Nothing connected")}</option>}
+                {connections.map((c) => <option key={c.id} value={c.id} disabled={!usable(c)}>{tr(c.label)}{c.model ? ` · ${c.model}` : ""}{usable(c) ? "" : tr(" (bridge is off)")}</option>)}
+                {canChat && <option value="chat">{tr("{0} in team chat (the whole team sees it)", agent.name)}</option>}
               </select>
-              <Link href={connectHref} className="btn-ghost h-8 shrink-0 gap-1.5 px-2" title="AI connections" aria-label="AI connections"><Plug size={14} /></Link>
-              <a href={worldHref} target="_blank" rel="noopener" className="btn-ghost hidden h-8 shrink-0 gap-1.5 px-2 sm:inline-flex"><Box size={14} /> 3D World</a>
-              <button className="btn-primary ml-auto h-8 w-8 shrink-0 justify-center px-0" disabled={!live || sending || !text.trim()} aria-label="Send">
+              <Link href={connectHref} className="btn-ghost h-8 shrink-0 gap-1.5 px-2" title={tr("AI connections")} aria-label={tr("AI connections")}><Plug size={14} /></Link>
+              <a href={worldHref} target="_blank" rel="noopener" className="btn-ghost hidden h-8 shrink-0 gap-1.5 px-2 sm:inline-flex"><Box size={14} />{" "}{tr("3D World")}</a>
+              <button className="btn-primary ml-auto h-8 w-8 shrink-0 justify-center px-0" disabled={!live || sending || !text.trim()} aria-label={tr("Send")}>
                 {sending ? <Loader2 size={15} className="animate-spin" /> : <ArrowUp size={15} />}
               </button>
             </div>
-            {error && <p role="alert" className="mt-2 px-1 text-[12.5px] text-rose-300">{error}</p>}
+            {error && <p role="alert" className="mt-2 px-1 text-[12.5px] text-rose-300">{tr(error)}</p>}
           </form>
         </div>
       </section>

@@ -4,9 +4,12 @@ project_id = "squad-crm"
 enabled = true
 sql_paths = ["./seed.sql"]
 
-# Both functions check the caller themselves (auth.getUser + an owner-only database function), which works
+# These functions check the caller themselves (auth.getUser + an owner-only database function), which works
 # with every kind of Supabase signing key; the gateway's own check only knows the old shared secret.
 [functions.squad-ai]
 verify_jwt = false
 [functions.squad-logins]
+verify_jwt = false
+# Called by the database with a password from Vault (chat_claim checks it).
+[functions.squad-chat]
 verify_jwt = false

@@ -36,7 +36,10 @@ export interface PortfolioProject {
   slug: string; name: string; sector: string | null; kind: string | null; tagline: string | null; description: string | null;
   languages: string | null; tags: string[]; live_url: string | null; case_study: boolean; sort: number; active: boolean;
 }
-export interface CarePlan { code: string; name: string; monthly_usd: number; hours_included: number; description: string | null; sort: number }
+export interface CarePlan { code: string; name: string; monthly_usd: number; hours_included: number; description: string | null; sort: number; host_agent?: string | null }
+/** An answer an agent still has to write, or could not. */
+export interface ChatReply { message_id: number; agent_code: string; status: "queued" | "running" | "error"; error: string | null; created_at: string }
+export interface TeamChatStatus { on: boolean; owner?: string; label?: string; model?: string | null }
 export interface Term { key: string; value: unknown; description: string | null }
 
 export interface Company {
@@ -144,7 +147,10 @@ export interface Tables {
 }
 export type TableName = keyof Tables;
 
-export interface ChatChannel { code: string; name: string; description: string | null; sort: number }
+export interface ChatChannel { code: string; name: string; description: string | null; sort: number; host_agent?: string | null }
+/** An answer an agent still has to write, or could not. */
+export interface ChatReply { message_id: number; agent_code: string; status: "queued" | "running" | "error"; error: string | null; created_at: string }
+export interface TeamChatStatus { on: boolean; owner?: string; label?: string; model?: string | null }
 export interface ChatMessage {
   id: number; channel_code: string; agent_code: AgentCode; body: string; lead_id: string | null;
   reply_to: number | null; mentions: AgentCode[]; created_at: string;

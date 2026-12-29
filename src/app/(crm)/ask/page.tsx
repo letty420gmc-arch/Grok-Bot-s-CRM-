@@ -1,6 +1,7 @@
+import { pageTitle } from "@/i18n/server";
 import { AskPage } from "@/components/ask-page";
 
-export const metadata = { title: "Ask an agent" };
+export const generateMetadata = pageTitle("Ask an agent");
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ agent?: string }> }) {
   return <AskPage team="agency" agent={(await searchParams).agent} />;

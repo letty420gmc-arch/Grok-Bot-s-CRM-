@@ -42,8 +42,6 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // the AI connections page serves this file as a download
-  outputFileTracingIncludes: { "/connections/bridge": ["./bridge/squad-bridge.mjs"] },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

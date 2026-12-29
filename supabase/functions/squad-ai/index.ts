@@ -1,17 +1,11 @@
 // Runs a question through an owner's own API key. The key is read from Supabase Vault here and never leaves
 // the server. POST { action: "run", prompt } | { action: "models" | "test", connection }.
 import { admin, caller, CORS, json } from "../_shared/http.ts";
-import { ask, type Connection, listModels, ProviderError, type Turn } from "./providers.ts";
+import { message } from "./errors.ts";
+import { ask, type Connection, listModels, type Turn } from "./providers.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const LIMIT_MS = 140_000; // the free plan stops a function after 150 seconds
-
-const message = (e: unknown) => {
-  if (e instanceof ProviderError) return e.message;
-  if (e instanceof Error && /abort|timed? ?out/i.test(`${e.name} ${e.message}`)) return "The AI took too long to answer. Try a shorter question or a faster model.";
-  console.error("squad-ai", e instanceof Error ? e.name : typeof e);
-  return "Could not reach the AI provider. Try again shortly.";
-};
 
 async function run(id: string, c: Connection & { context: { system: string; history: Turn[]; user: string } }) {
   const db = admin();
