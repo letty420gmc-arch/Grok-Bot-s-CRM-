@@ -8,11 +8,11 @@ import { postMessage } from "@/app/actions";
 export type ChatAgent = { code: string; name: string; color: string };
 
 /** The message box in team chat. `waiting`: an answer is being written, so look for it every few seconds. */
-export function ChatComposer({ channel, name, agents, host, waiting }: { channel: string; name: string; agents: ChatAgent[]; host?: string; waiting: boolean }) {
+export function ChatComposer({ channel, name, agents, host, last, waiting }: { channel: string; name: string; agents: ChatAgent[]; host?: string; last: number; waiting: boolean }) {
   const tr = useT();
   const router = useRouter();
   const box = useRef<HTMLTextAreaElement>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const opened = useRef(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -23,6 +23,14 @@ export function ChatComposer({ channel, name, agents, host, waiting }: { channel
     return () => clearInterval(id);
   }, [waiting, router]);
 
+  // Open at the newest message and follow new ones, unless you scrolled up to read.
+  useEffect(() => {
+    const page = document.documentElement, first = !opened.current;
+    opened.current = true;
+    if (first ? location.hash : page.scrollHeight - page.clientHeight - window.scrollY > 700) return;
+    window.scrollTo({ top: page.scrollHeight, behavior: first ? "instant" : "smooth" });
+  }, [last]);
+
   const send = () => {
     const body = text.trim();
     if (!body || pending) return;
@@ -31,7 +39,6 @@ export function ChatComposer({ channel, name, agents, host, waiting }: { channel
       const r = await postMessage(channel, body);
       if (!r.ok) { setError(r.error); return; }
       setText("");
-      requestAnimationFrame(() => end.current?.scrollIntoView({ block: "end", behavior: "smooth" }));
     });
   };
   const mention = (code: string) => {
@@ -42,10 +49,10 @@ export function ChatComposer({ channel, name, agents, host, waiting }: { channel
   return (
     <form data-live className="card sticky bottom-[calc(64px+env(safe-area-inset-bottom))] mt-3 p-2.5 md:bottom-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
       <label htmlFor="chat-box" className="sr-only">{tr("Message #{0}", name)}</label>
-      <textarea id="chat-box" ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={4000}
+      <textarea id="chat-box" ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={4000}
         placeholder={host ? tr("Message #{0}… {1} answers, or name someone with @", name, host) : tr("Message #{0}… Name someone with @", name)}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-        className="w-full resize-none bg-transparent px-1.5 py-1 text-[16px] outline-none focus-visible:outline-none placeholder:text-ink-3 md:text-[14px]" />
+        className="max-h-40 w-full resize-none [field-sizing:content] bg-transparent px-1.5 py-1 text-[16px] outline-none focus-visible:outline-none placeholder:text-ink-3 md:text-[14px]" />
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto" role="group" aria-label={tr("Name an agent")}>
           {agents.map((a) => (
@@ -56,7 +63,6 @@ export function ChatComposer({ channel, name, agents, host, waiting }: { channel
         </button>
       </div>
       {error && <p role="alert" className="mt-2 px-1 text-[12.5px] text-rose-300">{tr(error)}</p>}
-      <div ref={end} />
     </form>
   );
 }

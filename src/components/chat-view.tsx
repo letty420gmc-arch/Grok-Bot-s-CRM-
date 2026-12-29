@@ -125,6 +125,7 @@ export async function ChatView({ team, channel: requested }: { team: "agency" | 
             </p>)}
           {current && canWrite && (
             <ChatComposer key={current.code} channel={current.code} name={tr(current.name)} host={agents.get(current.host_agent ?? "")?.name}
+              last={chat.messages.at(-1)?.id ?? 0}
               waiting={chat.ai.on && chat.replies.some((r) => r.status !== "error")}
               agents={t.agents.filter((a) => a.kind === "ai" && a.active !== false && a.team === team).map((a) => ({ code: a.code, name: a.name, color: a.color }))} />)}
         </section>
