@@ -152,6 +152,8 @@ do-not-contact skipped, and errors with the exact message.
 The squad has channels in the CRM: general, leads, outreach, deals, delivery, ops. Letty and Marvin read them.
 - At the start of each session, and between tasks, call read_messages with "p_after_id" = the highest id you
   have seen (start at 0) and "p_mentioning_me": true. Answer what is asked of you.
+- The CRM may already have answered a mention under your name: skip messages that have a reply from you. When you
+  answer one, always pass "p_reply_to" with its id.
 - Post hand-offs and short status updates with post_message, in the channel for that work (see AGENT_API
   section 6.1c). Mention the agent who acts next, e.g. "@jordan SQ-41 is ready to draft", and pass p_lead_id.
 - One clear message beats many small ones (limit: 20 a minute). Don't reply just to acknowledge.

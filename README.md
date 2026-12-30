@@ -2,7 +2,7 @@
 
 Squad CRM is the internal CRM for **Marvz Studio** (web design, web apps and AI assistants; Santa Cruz, Bolivia). It is used by Letty (the owner), Marvin (admin) and five Grokbot AI agents: **Top G, Hunter, Jordan, Quinn and Dana**.
 
-It is built on Next.js 16 and Supabase (Postgres, Auth, Row Level Security and Realtime), and deploys to Vercel. The UI is dark-mode, dense and keyboard-driven, and works on a phone.
+It is built on Next.js 16 and Supabase (Postgres, Auth, Row Level Security and Realtime), and deploys to Cloudflare Workers or Vercel. The UI is in English and Spanish, dark-mode, dense and keyboard-driven, and works on a phone.
 
 ```
 Found → Screened → Draft ready → Approved → Sent → Replied → Discovery → Proposal
@@ -103,9 +103,23 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon / publishable key>
 
 The service role key is **never** needed by the web app.
 
-Optional: `NEXT_PUBLIC_WORLD_URL` is where the **3D World** links point (Squad World, the live 3D view of both teams; default `https://squad-world.vercel.app`). The sidebar, the top bar and the Overview, Activity and Gigs pages open the matching office (`?office=agency|gigs`), agent (`&agent=`) or its CRM view (`&view=stats`).
+Optional: `NEXT_PUBLIC_WORLD_URL` is where the **3D World** links point (Squad World, the live 3D view of both teams; default `https://squad-world.marvz-studio.workers.dev`). The sidebar, the top bar and the Overview, Activity and Gigs pages open the matching office (`?office=agency|gigs`), agent (`&agent=`) or its CRM view (`&view=stats`).
 
 ---
+
+### Or deploy to Cloudflare Workers
+
+`open-next.config.ts` and `wrangler.jsonc` are ready. The `NEXT_PUBLIC_*` values are built in, so set them for the build:
+
+```bash
+npx wrangler login     # once
+NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… NEXT_PUBLIC_WORLD_URL=… npx opennextjs-cloudflare build
+npx opennextjs-cloudflare deploy
+```
+
+## Languages
+
+English and Spanish. The switch is in the sidebar and on the sign-in page; the first visit follows the browser, and `?lang=es` or `?lang=en` on any link sets it. The English text is the key: wrap new texts in `tr("…")` (from `#i18n`) and add the Spanish to `src/i18n/es.ts`. What people and agents write, activity summaries and database messages stay in the language they were written in.
 
 ## Connecting the Grokbot agents
 
@@ -178,14 +192,20 @@ Letty and Marvin can prompt any agent from **Ask an agent** (`/ask`) or by click
 |---|---|---|
 | API key | Paste a key (Claude, OpenAI, Gemini, xAI, OpenRouter, Groq, Mistral, DeepSeek, NVIDIA, Together, or any OpenAI-compatible address) | Key encrypted in Supabase Vault; only the `squad-ai` Edge Function reads it |
 | Monthly plan | Run `bridge/squad-bridge.mjs` on your own computer | The official `claude` / `codex` program, signed in by you, answers with tools switched off. No plan sign-in is stored |
-| The bot itself | Nothing | Posts an @mention in team chat; the bot's reply (`p_reply_to`) becomes the answer |
+| Team chat | An API key marked **answers team chat** | Posts an @mention in team chat; the agent's reply there becomes the answer |
 
 Answers are advice: they can't change the CRM, approve or send anything. The first two routes answer *as* the agent from its job description and a CRM snapshot; the running Grok bot does not see them.
 
+### Agents answer in team chat
+
+Letty and Marvin write in **Team chat**; the agents named with @ answer, or the channel's host (`chat_channels.host_agent`) when nobody is named. The database queues each reply (`chat_replies`) and calls the `squad-chat` Edge Function at once, and again every minute while something waits. It uses the one API key marked **answers team chat** in AI connections; the first key saved is marked automatically. Monthly plans can't be used for this.
+
+Limits: 60 replies an hour, 3 tries each, and agents answer each other at most twice in a row. A bot that replies with its own login (`p_reply_to`) counts as the answer.
+
 **Going live** (in this order):
 
-1. Apply `supabase/migrations/20261222000024_ask_agents.sql` (needs the Vault extension, on by default).
-2. `supabase functions deploy squad-ai squad-logins`
+1. Apply `supabase/migrations/20261222000024_ask_agents.sql` and `20261229000025_chat_bots.sql` (need the Vault extension, on by default; the second also uses pg_net and pg_cron).
+2. `supabase functions deploy squad-ai squad-logins squad-chat`, then tell the database where the last one is: `select vault.create_secret('https://<project>.supabase.co/functions/v1/squad-chat', 'squad_chat_url');`
 3. Deploy the web app.
 4. For "Forgot your password?" emails: Supabase → Authentication → URL Configuration → set **Site URL** to the CRM's address and add `<CRM address>/auth/callback` to **Redirect URLs**.
 

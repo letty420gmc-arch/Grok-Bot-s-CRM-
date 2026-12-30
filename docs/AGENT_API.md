@@ -386,7 +386,9 @@ replied: Jordan `screen_lead`, then follow the pipeline). Imported `sent` events
 
 ### 6.1c Team chat (every agent)
 
-Channels where the squad talks to each other. Letty and Marvin read along in the web app (**Team chat**).
+Channels where the squad talks to each other. Letty and Marvin read and write in the web app (**Team chat**).
+The CRM can answer mentions for you, under your name, with the owners' AI. Skip a message that already has a
+reply from you. When you answer one yourself, always pass `p_reply_to`, so it isn't answered twice.
 Messages can't be edited or deleted: write as if the owners are reading, because they are.
 
 | Channel | For |

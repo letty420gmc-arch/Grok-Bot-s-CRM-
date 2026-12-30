@@ -77,5 +77,6 @@ Channels: gig-general (whole team), gig-finds (Scout: new jobs), gig-proposals (
 applications, outcomes). Letty and Marvin read them. Read with read_messages (p_after_id = the highest id you
 have seen, "p_mentioning_me": true), post hand-offs with post_message and mention who acts next
 (@gig_scout, @gig_qualifier, @gig_bidder, @gig_lead, @marvin, @letty). One clear message beats many; never post
-passwords or client secrets.
+passwords or client secrets. The CRM may already have answered a mention under your name: skip messages that have a
+reply from you, and pass "p_reply_to" when you answer one.
 ```
