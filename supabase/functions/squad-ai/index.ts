@@ -1,17 +1,33 @@
 // Runs a question through an owner's own API key. The key is read from Supabase Vault here and never leaves
-// the server. POST { action: "run", prompt } | { action: "models" | "test", connection }.
+// the server. An agent that is given a job works in the CRM through agent_tool, which checks what that agent may do.
+// POST { action: "run", prompt } | { action: "models" | "test", connection }.
 import { admin, caller, CORS, json } from "../_shared/http.ts";
 import { message } from "./errors.ts";
-import { ask, type Connection, listModels, type Turn } from "./providers.ts";
+import { lookup, toolsFor } from "./lookup.ts";
+import { ask, type Connection, listModels, type Tool, type Turn, type Work } from "./providers.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const LIMIT_MS = 140_000; // the free plan stops a function after 150 seconds
+const WRAP_UP_MS = 95_000; // from here on the agent sums up instead of starting more work
 
-async function run(id: string, c: Connection & { context: { system: string; history: Turn[]; user: string } }) {
+async function run(id: string, c: Connection & { context: { system: string; history: Turn[]; user: string; tools?: Tool[]; agent?: string } }) {
   const db = admin();
   const finish = (a: Record<string, unknown>) => db.rpc("ai_finish_prompt", { p_id: id, p_answer: null, p_error: null, p_model: null, p_in: null, p_out: null, ...a });
+  const signal = AbortSignal.timeout(LIMIT_MS);
+  const work: Work | undefined = c.context.tools && {
+    tools: [...c.context.tools, ...toolsFor(c.context.agent)], until: Date.now() + WRAP_UP_MS,
+    async run(name, args) {
+      if (toolsFor(c.context.agent).some((t) => t.name === name)) {
+        try { return await lookup(name, args, signal); }
+        catch (e) { if (signal.aborted) throw e; return { error: "The lookup did not work. Try again in a moment." }; }
+      }
+      const { data, error } = await db.rpc("agent_tool", { p_prompt: id, p_name: name, p_args: args });
+      if (error) { console.error("squad-ai tool", name, error.message); return { error: "That did not work" }; }
+      return data;
+    },
+  };
   try {
-    const r = await ask(c, c.context.system, c.context.history, c.context.user, AbortSignal.timeout(LIMIT_MS));
+    const r = await ask(c, c.context.system, c.context.history, c.context.user, signal, work);
     const { error } = await finish({ p_answer: r.text, p_model: r.model, p_in: r.input, p_out: r.output });
     if (error) console.error("squad-ai finish", error.message);
   } catch (e) {
