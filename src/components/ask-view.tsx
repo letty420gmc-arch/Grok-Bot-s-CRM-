@@ -2,11 +2,11 @@
 
 import { useT } from "#i18n";
 import clsx from "clsx";
-import { ArrowUp, Bot, Box, Loader2, Plug, RotateCcw } from "lucide-react";
+import { ArrowUp, Ban, Bot, Box, Check, Loader2, Plug, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AgentAvatar, Empty } from "@/components/ui";
-import { type AgentPrompt, type AiConnection, type AskAgent, askAgent, blocks, isWaiting, loadConnections, loadPrompts, usable } from "@/lib/ask";
+import { ACTION_LABELS, type AgentAction, type AgentPrompt, type AiConnection, type AskAgent, askAgent, blocks, FIRST_JOBS, isWaiting, loadConnections, loadPrompts, refusal, usable } from "@/lib/ask";
 import { relTime } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -26,6 +26,24 @@ export function Answer({ text }: { text: string }) {
   return <div className="space-y-2">{blocks(text).map((b, i) => b.code
     ? <pre key={i} className="overflow-x-auto rounded-[8px] border border-line bg-panel-2 p-3 text-[12.5px]">{b.text}</pre>
     : <div key={i} className="whitespace-pre-wrap break-words text-ink-2"><Inline text={b.text.replace(/^#{1,4} (.+)$/gm, "**$1**")} /></div>)}</div>;
+}
+
+/** What was really done in the CRM. Lookups are left out. */
+export function Actions({ list }: { list?: AgentAction[] }) {
+  const tr = useT();
+  const done = list?.filter((a) => a.writes) ?? [];
+  if (!done.length) return null;
+  return (
+    <ul className="mb-2 space-y-1 text-[12.5px]">
+      {done.map((a, i) => (
+        <li key={i} className="flex items-start gap-1.5 text-ink-2">
+          {a.ok ? <Check size={14} className="mt-0.5 shrink-0 text-emerald-400" aria-hidden /> : <Ban size={14} className="mt-0.5 shrink-0 text-amber-400" aria-hidden />}
+          <span className="min-w-0 break-words">{tr(ACTION_LABELS[a.tool] ?? a.tool)}{a.about && <strong className="font-medium text-ink"> · {a.about}</strong>}
+            {!a.ok && <span className="text-ink-3"> · {tr("Refused: {0}", tr(refusal(a.error)))}</span>}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function AskView({ agents, first, live, connectHref = "/connections", worldHref }: {
@@ -114,10 +132,10 @@ export function AskView({ agents, first, live, connectHref = "/connections", wor
               : thread.length === 0 ? (
                 <div className="card">
                   <Empty title={tr("Ask {0} anything", agent.name)} icon={<Bot size={16} />}>
-                    {tr("{0} answers as {1} and can see what is in the CRM right now. Answers are advice: nothing is changed or sent.", agent.name, tr(agent.title).toLowerCase())}
+                    {tr("{0} answers as {1}, sees the CRM right now and can do its own part of the work in it. Nothing is sent to anyone outside, and only Marvin approves.", agent.name, tr(agent.title).toLowerCase())}
                   </Empty>
                   <div className="flex flex-wrap justify-center gap-2 px-4 pb-6">
-                    {IDEAS[agent.team].map((q) => <button key={q} className="btn" disabled={!live || sending} onClick={() => send(tr(q))}>{tr(q)}</button>)}
+                    {[...(FIRST_JOBS[agent.code] ? [FIRST_JOBS[agent.code]] : []), ...IDEAS[agent.team]].map((q) => <button key={q} className="btn" disabled={!live || sending} onClick={() => send(tr(q))}>{tr(q)}</button>)}
                   </div>
                 </div>) : thread.map((p) => (
                 <div key={p.id} className="space-y-3">
@@ -125,13 +143,14 @@ export function AskView({ agents, first, live, connectHref = "/connections", wor
                   <div className="flex items-start gap-3">
                     <AgentAvatar agent={agent} size={26} />
                     <div className="min-w-0 flex-1">
+                      <Actions list={p.actions} />
                       {p.status === "done" ? <Answer text={p.answer ?? ""} />
                         : p.status === "error" ? (
                           <div role="alert" className="rounded-[8px] border border-rose-400/20 bg-rose-400/10 px-3 py-2.5 text-[13px] text-rose-300">
                             {tr(p.error ?? "")}
                             <button className="btn-ghost ml-2 h-6 gap-1 px-1.5" onClick={() => send(p.prompt)} disabled={sending}><RotateCcw size={12} />{" "}{tr("Ask again")}</button>
                           </div>) : isWaiting(p)
-                          ? <div className="flex items-center gap-2 text-ink-3"><Loader2 size={14} className="animate-spin" />{p.route === "chat" ? tr("Posted in team chat. {0} answers there…", agent.name) : tr("{0} is thinking…", agent.name)}</div>
+                          ? <div className="flex items-center gap-2 text-ink-3"><Loader2 size={14} className="animate-spin" />{p.route === "chat" ? tr("Posted in team chat. {0} answers there…", agent.name) : (p.actions?.length ? tr("{0} is working…", agent.name) : tr("{0} is thinking…", agent.name))}</div>
                           : <div className="text-ink-3">{tr("No reply came back.")}</div>}
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[11px] text-ink-3">
                         <span>{relTime(p.created_at, tr.lang)}</span>

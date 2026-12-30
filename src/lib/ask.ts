@@ -8,7 +8,10 @@ export type AiConnection = {
 export type AgentPrompt = {
   id: string; agent_code: string; route: "ai" | "chat"; source: "crm" | "world"; prompt: string;
   status: "queued" | "running" | "done" | "error"; answer: string | null; error: string | null; model: string | null; created_at: string;
+  actions?: AgentAction[];
 };
+/** What the agent did in the CRM while answering. */
+export type AgentAction = { tool: string; writes: boolean; ok: boolean; about?: string; error?: string };
 export type AskAgent = { code: string; name: string; title: string; color: string; kind: "ai" | "human"; team: "agency" | "gigs" };
 
 /** `keys` is where an owner makes a key; `models` hints what to type when a provider can't list its models. */
@@ -34,7 +37,7 @@ export const planOnline = (c: AiConnection, now = Date.now()) =>
 export const usable = (c: AiConnection, now = Date.now()) => c.kind === "api_key" || planOnline(c, now);
 
 export const CONNECTION_COLS = "id,kind,provider,label,model,base_url,key_hint,is_default,team_chat,status,last_error,last_used_at,bridge_seen_at";
-const PROMPT_COLS = "id,agent_code,route,source,prompt,status,answer,error,model,created_at";
+const PROMPT_COLS = "id,agent_code,route,source,prompt,status,answer,error,model,created_at,actions";
 
 export async function loadConnections(sb: SupabaseClient): Promise<AiConnection[]> {
   const { data, error } = await sb.from("ai_connections").select(CONNECTION_COLS).order("created_at");
@@ -83,3 +86,44 @@ export type Block = { code: boolean; text: string };
 export function blocks(answer: string): Block[] {
   return answer.split(/^```[^\n]*\n?/m).map((text, i) => ({ code: i % 2 === 1, text: text.replace(/\n$/, "") })).filter((b) => b.text.trim());
 }
+
+export const ACTION_LABELS: Record<string, string> = {
+  create_lead: "Added a lead",
+  update_lead: "Updated a lead",
+  set_lead_hold: "Changed a hold",
+  screen_lead: "Screened a lead",
+  create_draft: "Wrote a draft",
+  revise_draft: "Rewrote a draft",
+  create_follow_up: "Wrote a follow-up",
+  submit_draft_batch: "Handed drafts to Marvin",
+  add_discovery_note: "Saved a note",
+  create_deal: "Made a quote",
+  create_proposal: "Wrote a proposal",
+  create_scope: "Wrote a scope of work",
+  create_project: "Started a project",
+  update_milestone: "Moved a milestone",
+  add_lesson: "Saved a lesson",
+  update_escalation: "Handled an escalation",
+  request_recheck: "Asked for a recheck",
+  raise_escalation: "Raised an escalation",
+  create_gigs_bulk: "Added gigs",
+  update_gig: "Updated a gig",
+  qualify_gig: "Scored a gig",
+  write_gig_proposal: "Wrote a gig proposal",
+  post_message: "Posted in team chat",
+};
+const REFUSALS: Record<string, string> = { duplicate: "already in the CRM", do_not_contact: "on the do-not-contact list", excluded_region: "in a region we don't work in" };
+export const refusal = (why = "") => REFUSALS[why] ?? why;
+
+/** A first job for each agent, one it can really finish. */
+export const FIRST_JOBS: Record<string, string> = {
+  hunter: "Find 5 cafés in Austin, Texas without a website and add them as leads.",
+  jordan: "Screen the new leads and write a first message for the ones that fit.",
+  quinn: "Make a quote for the lead that is closest to buying.",
+  dana: "Check every project and tell me what is late.",
+  top_g: "Go through the pipeline, find what is stuck and flag it.",
+  gig_scout: "Which open gigs are missing facts? Fill in what you can.",
+  gig_qualifier: "Score every new gig and pass or drop it.",
+  gig_bidder: "Write a proposal for the best qualified gig.",
+  gig_lead: "Look at the open gigs and tell the team what to do today.",
+};

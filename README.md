@@ -194,7 +194,9 @@ Letty and Marvin can prompt any agent from **Ask an agent** (`/ask`) or by click
 | Monthly plan | Run `bridge/squad-bridge.mjs` on your own computer | The official `claude` / `codex` program, signed in by you, answers with tools switched off. No plan sign-in is stored |
 | Team chat | An API key marked **answers team chat** | Posts an @mention in team chat; the agent's reply there becomes the answer |
 
-Answers are advice: they can't change the CRM, approve or send anything. The first two routes answer *as* the agent from its job description and a CRM snapshot; the running Grok bot does not see them.
+The first two routes answer *as* the agent from its job description and a CRM snapshot; the running Grok bot does not see them.
+
+**With an API key, agents do the job.** "Hunter, find 5 cafés in Austin without a website" really adds the leads. `squad-ai` hands the AI the functions of that agent's own job (`_agent_tools`); each call goes through `agent_tool`, which runs the normal agent function under that agent's permissions, so every rule, check and log line applies. What was done, and what was refused, is stored in `agent_prompts.actions` and shown under the answer. Never offered: approving, sending, signing, payments, sign-offs, deleting. Hunter and Top G can also search OpenStreetMap for businesses, and Hunter, Jordan and Top G can open a website (`squad-ai/lookup.ts`); neither needs a key. One job is limited to 20 rounds and about two minutes. The model must support tool use; others only answer. Plans (the bridge) and team chat only answer too.
 
 ### Agents answer in team chat
 
